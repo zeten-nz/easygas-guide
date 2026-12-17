@@ -203,6 +203,7 @@ export function UsersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <RoleBadge role={u.role} />
+                      <UstaMasterLine u={u} />
                     </td>
                     <td className="px-4 py-3 text-[var(--text-2)]">{u.branchName ?? t('au.users.noBranch')}</td>
                     <td className="px-4 py-3">
@@ -244,6 +245,7 @@ export function UsersPage() {
                       <StatusBadge status={u.status} />
                       <span className="text-xs text-[var(--text-3)]">{u.branchName ?? t('au.users.noBranch')}</span>
                     </div>
+                    <UstaMasterLine u={u} />
                   </div>
                   {canManage && (
                     <RowActions
@@ -391,5 +393,16 @@ function RowActions({
         </>
       )}
     </DropdownMenu>
+  );
+}
+
+/** For an USTA: who supervises their STOPs (or that nobody does yet). */
+function UstaMasterLine({ u }: { u: UserDetail }) {
+  const t = useT();
+  if (u.role !== 'USTA') return null;
+  return u.masterName ? (
+    <p className="mt-1 text-xs text-[var(--text-2)]">{t('au.master.inList', { name: u.masterName })}</p>
+  ) : (
+    <p className="mt-1 text-xs font-medium text-amber-700">{t('au.master.notLinked')}</p>
   );
 }

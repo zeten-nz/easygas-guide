@@ -39,3 +39,10 @@ test('shows an error state when the profile cannot be loaded', async () => {
   expect(await screen.findByText(/Kutilmagan xatolik|offline/i)).toBeInTheDocument();
   expect(screen.queryByText('Jasur Karimov')).not.toBeInTheDocument();
 });
+
+test('an USTA sees which Master supervises their STOPs', async () => {
+  mock.mockResolvedValue({ ...profile, role: 'USTA', branchId: 1, branchName: 'EASY GAS Test', masterId: 3, masterName: 'Test Master' });
+  renderWithProviders(<I18nProvider><ProfilePage /></I18nProvider>);
+  expect(await screen.findByText('Biriktirilgan Master')).toBeInTheDocument();
+  expect(screen.getByText('Test Master')).toBeInTheDocument();
+});

@@ -886,6 +886,12 @@ function StopDecisionPanel({ job, step, onDecided }: { job: Job; step: JobStep; 
     return <p className="mt-3 text-sm font-medium text-amber-700">{t('jb.stop.selfDecision')}</p>;
   }
 
+  // Team rule: a linked USTA's STOP is decided by their own master only.
+  const teamMasterId = step.stopApproval?.teamMasterId ?? null;
+  if (actor && teamMasterId !== null && teamMasterId !== actor.id && can(actor, 'stops.approve')) {
+    return <p className="mt-3 text-sm text-[var(--text-2)]">{t('jb.stop.otherTeam')}</p>;
+  }
+
   if (!can(actor, 'stops.approve')) {
     return (
       <p className="mt-3 text-sm text-[var(--text-2)]">

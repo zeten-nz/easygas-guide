@@ -97,6 +97,7 @@ export const jobsBRu: Record<keyof typeof jobsBUz, string> = {
   // ---- STOP decision panel --------------------------------------------------
   'jb.stop.approvedToast': 'STOP подтверждён — работу можно продолжить',
   'jb.stop.rejectedToast': 'STOP отклонён',
+  'jb.stop.otherTeam': 'STOP этого сотрудника подтверждает закреплённый за ним старший мастер.',
   'jb.stop.selfDecision': 'Этот STOP отправили вы — его должен подтвердить другой мастер.',
   'jb.stop.masterRequired': 'Требуется подтверждение старшего мастера — отправлено пользователем {name}.',
   'jb.stop.tech': 'мастер',

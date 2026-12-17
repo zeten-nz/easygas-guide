@@ -139,7 +139,7 @@ test('answers are sent per kind, and a NOTE deviation demands a note before subm
   });
 });
 
-function waitingStop(submittedById: number): JobChecklist {
+function waitingStop(submittedById: number, teamMasterId: number | null = null): JobChecklist {
   const c = checklist([true, true]);
   c.steps[0] = {
     ...c.steps[0],
@@ -149,6 +149,7 @@ function waitingStop(submittedById: number): JobChecklist {
       status: 'PENDING',
       attempt: 1,
       submittedById,
+      teamMasterId,
       submittedByName: 'Test Master',
       submittedAt: '2026-12-17T10:14:30Z',
       decidedByName: null,
@@ -173,6 +174,19 @@ test('another MASTER does get the decision buttons', async () => {
   fetchJobChecklist.mockResolvedValue(waitingStop(3));
   renderWithProviders(<I18nProvider><ChecklistSection job={job} /></I18nProvider>);
 
+  expect(await screen.findByRole('button', { name: 'STOPni tasdiqlash' })).toBeInTheDocument();
+});
+
+test('a linked USTA\'s STOP: other masters get no buttons, the team master does', async () => {
+  authState.user = { id: 4, permissions: ['jobs.view', 'checklist.execute', 'stops.approve'] };
+  fetchJobChecklist.mockResolvedValue(waitingStop(2, 5));
+  const { unmount } = renderWithProviders(<I18nProvider><ChecklistSection job={job} /></I18nProvider>);
+  expect(await screen.findByText(/unga biriktirilgan Master tasdiqlaydi/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'STOPni tasdiqlash' })).not.toBeInTheDocument();
+  unmount();
+
+  authState.user = { id: 5, permissions: ['jobs.view', 'checklist.execute', 'stops.approve'] };
+  renderWithProviders(<I18nProvider><ChecklistSection job={job} /></I18nProvider>);
   expect(await screen.findByRole('button', { name: 'STOPni tasdiqlash' })).toBeInTheDocument();
 });
 

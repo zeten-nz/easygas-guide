@@ -60,6 +60,14 @@ export const adminUsersRu: Record<keyof typeof adminUsersUz, string> = {
   'au.master.none': '— Не закреплён —',
   'au.master.noBranch': 'Сначала укажите филиал сотрудника.',
   'au.master.saved': 'Старший мастер закреплён',
+  'au.master.inList': 'Старший мастер: {name}',
+  'au.master.notLinked': 'Старший мастер не закреплён',
+  'au.team.title': 'Команда (мастера сервиса)',
+  'au.team.hint': 'STOP отмеченных сотрудников подтверждает только этот старший мастер. Отметьте нескольких и сохраните сразу.',
+  'au.team.empty': 'В этом филиале нет активных мастеров сервиса.',
+  'au.team.otherMaster': 'Сейчас: {name}',
+  'au.team.count': 'В команде: {count}',
+  'au.team.saved': 'Команда сохранена (изменений: {count})',
   'au.userDetail.blockBody':
     'будет заблокирован: все активные сессии немедленно завершатся, и вход в систему станет невозможен.',
 

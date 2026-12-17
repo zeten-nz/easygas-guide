@@ -95,6 +95,7 @@ export const jobsBUz = {
   // ---- STOP decision panel --------------------------------------------------
   'jb.stop.approvedToast': 'STOP tasdiqlandi — ish davom etishi mumkin',
   'jb.stop.rejectedToast': 'STOP rad etildi',
+  'jb.stop.otherTeam': "Bu ustaning STOPini unga biriktirilgan Master tasdiqlaydi.",
   'jb.stop.selfDecision': "Bu STOPni o'zingiz yuborgansiz — uni boshqa Master tasdiqlashi kerak.",
   'jb.stop.masterRequired': "Master tasdig'i talab qilinadi — {name} tomonidan yuborilgan.",
   'jb.stop.tech': 'usta',

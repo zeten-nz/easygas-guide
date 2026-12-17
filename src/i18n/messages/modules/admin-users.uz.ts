@@ -58,6 +58,14 @@ export const adminUsersUz = {
   'au.master.none': '— Biriktirilmagan —',
   'au.master.noBranch': 'Avval ustaga filial biriktiring.',
   'au.master.saved': 'Master biriktirildi',
+  'au.master.inList': 'Master: {name}',
+  'au.master.notLinked': 'Master biriktirilmagan',
+  'au.team.title': 'Jamoa (ustalar)',
+  'au.team.hint': "Belgilangan ustalarning STOP bosqichlarini faqat shu Master tasdiqlaydi. Bir nechtasini belgilab, birdaniga saqlang.",
+  'au.team.empty': "Bu filialda faol usta yo'q.",
+  'au.team.otherMaster': 'Hozir: {name}',
+  'au.team.count': 'Jamoada: {count} ta usta',
+  'au.team.saved': "Jamoa saqlandi ({count} ta o'zgarish)",
   'au.userDetail.blockBody': 'bloklanadi: barcha faol sessiyalari darhol bekor qilinadi va tizimga kira olmaydi.',
 
   // ---- User form modal ------------------------------------------------------

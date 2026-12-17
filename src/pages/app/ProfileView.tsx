@@ -58,6 +58,11 @@ export function ProfileView({ user }: { user: UserDetail }) {
         <Field label={t('m.field.branch')}>
           {user.branchName ?? <span className="text-[var(--text-2)]">{t('m.profile.noBranch')}</span>}
         </Field>
+        {user.role === 'USTA' && (
+          <Field label={t('au.master.title')}>
+            {user.masterName ?? <span className="text-[var(--text-2)]">{t('au.master.notLinked')}</span>}
+          </Field>
+        )}
         <Field label={t('m.field.region')}>{regionLabel(user.region, locale)}</Field>
         <Field label={t('m.field.status')}>{user.status === 'ACTIVE' ? t('m.status.active') : t('m.status.blocked')}</Field>
         <Field label={t('m.profile.registeredAt')}>{fmtDate(user.createdAt, locale)}</Field>
