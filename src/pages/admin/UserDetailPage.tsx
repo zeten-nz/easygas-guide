@@ -9,6 +9,7 @@ import { Spinner } from '../../components/ui/Spinner';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { UserFormModal } from './UserFormModal';
 import { ResetPasswordModal } from './ResetPasswordModal';
+import { MasterAssignCard } from './MasterAssignCard';
 import { ProfileView } from '../app/ProfileView';
 import { useAuth } from '../../features/auth/auth-context';
 import * as usersApi from '../../api/users.api';
@@ -118,6 +119,7 @@ export function UserDetailPage() {
   const showEdit = can(actor, 'users.update');
   const showReset = can(actor, 'users.reset_password') && !isSelf;
   const showBlock = can(actor, 'users.block') && !isSelf;
+  const showMaster = can(actor, 'users.assign_master') && detail.role === 'USTA';
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -128,6 +130,8 @@ export function UserDetailPage() {
       <div className="mt-5">
         <ProfileView user={detail} />
       </div>
+
+      {showMaster && <MasterAssignCard key={`${detail.id}-${detail.masterId ?? 0}`} user={detail} />}
 
       {(showEdit || showReset || showBlock) && (
         <div className="mt-4 flex flex-wrap gap-2">

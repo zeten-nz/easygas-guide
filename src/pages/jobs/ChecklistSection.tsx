@@ -6,6 +6,8 @@ import { useRef } from 'react';
 import {
   Camera,
   Check,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   ClipboardList,
   Hourglass,
@@ -33,6 +35,8 @@ import { can } from '../../lib/permissions';
 import type { Job, JobStep, JobStepMeasurement } from '../../types/entities';
 import { measurementRule } from '../../lib/measurement-format';
 import { cn } from '../../lib/utils';
+import { StepProgress } from './StepProgress';
+import { isReachable } from './step-state';
 
 export function ChecklistSection({ job }: { job: Job }) {
   const t = useT();
@@ -44,6 +48,17 @@ export function ChecklistSection({ job }: { job: Job }) {
     queryKey: ['jobs', 'detail', job.id, 'checklist'],
     queryFn: () => jobsApi.fetchJobChecklist(job.id),
   });
+
+  // One step per screen. The opened step follows the current step whenever the
+  // server moves it on (a step was finished/approved); otherwise the technician
+  // may step back to review a finished step.
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const currentId = checklistQuery.data?.currentStepId ?? null;
+  const [seenCurrent, setSeenCurrent] = useState<number | null>(currentId);
+  if (currentId !== seenCurrent) {
+    setSeenCurrent(currentId);
+    setSelectedId(null);
+  }
 
   if (checklistQuery.isLoading) {
     return (
@@ -70,62 +85,59 @@ export function ChecklistSection({ job }: { job: Job }) {
     );
   }
 
-  const pct = checklist.progress.total > 0 ? Math.round((checklist.progress.completed / checklist.progress.total) * 100) : 0;
+  const steps = checklist.steps;
+  const fallback =
+    steps.find((st) => st.id === checklist.currentStepId) ??
+    steps.find((st) => st.status === 'WAITING_APPROVAL' || st.status === 'REJECTED') ??
+    steps[steps.length - 1];
+  const focus = steps.find((st) => st.templateStepId === selectedId && isReachable(st)) ?? fallback;
+  const index = steps.indexOf(focus);
+  const prev = index > 0 ? steps[index - 1] : null;
+  const next = index < steps.length - 1 && isReachable(steps[index + 1]) ? steps[index + 1] : null;
 
   return (
-    <div className="rounded-3xl border border-[var(--border-1)] bg-[var(--surface)] p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="flex flex-wrap items-center gap-2 font-bold text-[var(--text-1)]">
-            {checklist.templateName}
-            <span className="rounded-full bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-2)]">
-              v{checklist.version}
-            </span>
-          </p>
-          <p className="mt-0.5 text-sm text-[var(--text-2)]">
-            {t('jb.checklist.progressDone', { completed: checklist.progress.completed, total: checklist.progress.total })}
-          </p>
-        </div>
-        {checklist.completedAt && (
+    <div className="rounded-3xl border border-[var(--border-1)] bg-[var(--surface)] p-4 sm:p-5">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="font-semibold text-[var(--text-2)]">
+          {t('jb.wizard.stepOf', { n: index + 1, total: steps.length })}
+        </span>
+        {checklist.completedAt ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700">
             <CheckCircle2 className="size-3.5" />
             {t('jb.checklist.finished')}
           </span>
+        ) : (
+          <span className="text-[var(--text-2)]">
+            {t('jb.checklist.progressDone', { completed: checklist.progress.completed, total: checklist.progress.total })}
+          </span>
         )}
       </div>
 
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--surface-2)]">
-        <div
-          className={cn('h-full rounded-full transition-all', checklist.completedAt ? 'bg-emerald-500' : 'bg-brand-500')}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
+      <StepProgress steps={steps} selectedId={focus.templateStepId} onSelect={setSelectedId} />
 
       {job.status === 'WAITING_STOP_APPROVAL' && (
-        <Alert tone="info" className="mt-4">
+        <Alert tone="info" className="mt-3">
           {t('jb.checklist.stopSubmittedInfo')}
         </Alert>
       )}
       {job.status === 'REJECTED' && (
-        <Alert tone="error" className="mt-4">
+        <Alert tone="error" className="mt-3">
           {t('jb.checklist.stopRejectedInfo')}
         </Alert>
       )}
 
-      <div className="mt-4 space-y-2.5">
-        {checklist.steps.map((step) => (
-          <StepCard
-            key={step.templateStepId}
-            job={job}
-            step={step}
-            interactive={
-              canExecute &&
-              step.isCurrent &&
-              step.status === 'PENDING' &&
-              (job.status === 'IN_PROGRESS' || job.status === 'REOPENED')
-            }
-          />
-        ))}
+      <div className="mt-3">
+        <StepCard
+          key={focus.templateStepId}
+          job={job}
+          step={focus}
+          interactive={
+            canExecute &&
+            focus.isCurrent &&
+            focus.status === 'PENDING' &&
+            (job.status === 'IN_PROGRESS' || job.status === 'REOPENED')
+          }
+        />
       </div>
 
       {canExecute && checklist.currentStepId !== null && job.status === 'DRAFT' && (
@@ -133,6 +145,32 @@ export function ChecklistSection({ job }: { job: Job }) {
           {t('jb.checklist.startFirst')}
         </Alert>
       )}
+
+      {/* Back / forward between steps — pinned to the bottom of the screen. */}
+      <div className="sticky bottom-0 z-10 -mx-4 mt-4 flex gap-3 border-t border-[var(--border-1)] bg-[var(--surface)]/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:-mx-5 sm:px-5">
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          className="flex-1"
+          disabled={!prev}
+          onClick={() => prev && setSelectedId(prev.templateStepId)}
+        >
+          <ChevronLeft className="size-5" />
+          {t('jb.wizard.back')}
+        </Button>
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          className="flex-1"
+          disabled={!next}
+          onClick={() => next && setSelectedId(next.templateStepId)}
+        >
+          {t('jb.wizard.next')}
+          <ChevronRight className="size-5" />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -404,7 +442,7 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
               {step.photoProgress.need > 0 && <PhotoUploader job={job} step={step} onUploaded={invalidate} />}
 
               {step.measurements.map((m) => {
-                const label = `${m.name}${m.required ? '' : ` ${t('jb.optionalSuffix')}`}`;
+                const label = m.name;
                 if (m.kind === 'BOOLEAN' || m.kind === 'SELECT') {
                   const opts =
                     m.kind === 'BOOLEAN'
@@ -745,6 +783,11 @@ function StopDecisionPanel({ job, step, onDecided }: { job: Job; step: JobStep; 
       setRejectOpen(false);
     },
   });
+
+  // Four-eyes: the server refuses a decision by the submitter, so never offer it.
+  if (actor && step.stopApproval?.submittedById === actor.id) {
+    return <p className="mt-3 text-sm font-medium text-amber-700">{t('jb.stop.selfDecision')}</p>;
+  }
 
   if (!can(actor, 'stops.approve')) {
     return (

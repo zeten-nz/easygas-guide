@@ -210,6 +210,10 @@ export const ru: Record<keyof typeof uz, string> = {
   'error.STOP_APPROVAL_PENDING': 'Ожидается подтверждение STOP',
   'error.STOP_REJECTED': 'STOP отклонён',
   'error.RISK_POLICY_NOT_APPROVED': 'Политика рисков не утверждена',
+  'error.STOP_NOT_YOUR_TEAM': 'STOP этого сотрудника подтверждает только закреплённый за ним старший мастер',
+  'error.INVALID_MASTER': 'Выбранный пользователь не является активным старшим мастером',
+  'error.MASTER_BRANCH_MISMATCH': 'Сотрудник и старший мастер должны быть в одном филиале',
+  'error.STOP_SELF_DECISION': 'Нельзя подтвердить STOP, который вы выполнили сами — нужен другой мастер',
   'error.TEMPLATE_HAS_HISTORY': 'Опубликованный шаблон нельзя удалить',
   'error.fallback': 'Произошла непредвиденная ошибка. Повторите попытку.',
 };

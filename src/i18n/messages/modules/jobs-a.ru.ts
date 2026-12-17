@@ -66,6 +66,8 @@ export const jobsARu: Record<keyof typeof jobsAUz, string> = {
   'ja.detail.title': 'Работа №{id}',
   'ja.detail.toastCancelled': 'Работа отменена',
   'ja.detail.backToList': 'Вернуться к списку работ',
+  'ja.detail.showInfo': 'Сведения',
+  'ja.detail.hideInfo': 'Скрыть сведения',
   'ja.detail.start': 'Начать работу',
   'ja.detail.cancelledPrefix': 'Отменена',
   'ja.detail.createdBy': 'Создал: {name}',
@@ -94,7 +96,7 @@ export const jobsARu: Record<keyof typeof jobsAUz, string> = {
   'ja.assign.modalTitle': 'Назначение техника',
   'ja.assign.technicianLabel': 'Техник (из филиала)',
   'ja.assign.selectPlaceholder': '— Выберите —',
-  'ja.assign.reasonLabel': 'Причина (необязательно)',
+  'ja.assign.reasonLabel': 'Причина',
 
   // ---- Responsible-technician filter (TechnicianFilter) ---------------------
   'ja.techfilter.filterAria': 'Фильтр по ответственному технику',

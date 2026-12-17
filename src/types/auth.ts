@@ -21,6 +21,7 @@ export type Permission =
   | 'users.block'
   | 'users.assign_role'
   | 'users.reset_password'
+  | 'users.assign_master'
   | 'branches.manage'
   | 'registration.review'
   | 'customers.view'
@@ -88,6 +89,9 @@ export interface UserDetail {
   role: RoleCode;
   branchId: number | null;
   branchName: string | null;
+  /** USTA only: the supervising MASTER, linked by RAHBAR/ADMIN. */
+  masterId?: number | null;
+  masterName?: string | null;
   status: UserStatus;
   lastLoginAt: string | null;
   createdAt: string;

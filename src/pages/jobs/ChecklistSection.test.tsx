@@ -5,8 +5,11 @@ import { renderWithProviders } from '../../test/utils';
 import { I18nProvider } from '../../i18n/i18n';
 import type { Job, JobChecklist, JobStep, JobStepMeasurement } from '../../types/entities';
 
+const authState: { user: { id: number; permissions: string[] } } = {
+  user: { id: 2, permissions: ['jobs.view', 'checklist.execute'] },
+};
 vi.mock('../../features/auth/auth-context', () => ({
-  useAuth: () => ({ user: { permissions: ['jobs.view', 'checklist.execute'] } }),
+  useAuth: () => authState,
 }));
 
 vi.mock('../../api/jobs.api', () => ({
@@ -84,6 +87,7 @@ function checklist(covered: [boolean, boolean]): JobChecklist {
 }
 
 beforeEach(() => {
+  authState.user = { id: 2, permissions: ['jobs.view', 'checklist.execute'] };
   fetchJobChecklist.mockReset();
   completeStep.mockReset();
   uploadStepPhoto.mockReset();
@@ -131,4 +135,41 @@ test('answers are sent per kind, and a NOTE deviation demands a note before subm
       { measurementId: 4, valueText: 'Asosiy' },
     ],
   });
+});
+
+function waitingStop(submittedById: number): JobChecklist {
+  const c = checklist([true, true]);
+  c.steps[0] = {
+    ...c.steps[0],
+    isStop: true,
+    status: 'WAITING_APPROVAL',
+    stopApproval: {
+      status: 'PENDING',
+      attempt: 1,
+      submittedById,
+      submittedByName: 'Test Master',
+      submittedAt: '2026-12-17T10:14:30Z',
+      decidedByName: null,
+      decidedAt: null,
+      rejectReason: null,
+    },
+  };
+  return c;
+}
+
+test('a MASTER never gets decision buttons for a STOP they submitted (four-eyes)', async () => {
+  authState.user = { id: 3, permissions: ['jobs.view', 'checklist.execute', 'stops.approve'] };
+  fetchJobChecklist.mockResolvedValue(waitingStop(3));
+  renderWithProviders(<I18nProvider><ChecklistSection job={job} /></I18nProvider>);
+
+  expect(await screen.findByText(/boshqa Master tasdiqlashi kerak/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'STOPni tasdiqlash' })).not.toBeInTheDocument();
+});
+
+test('another MASTER does get the decision buttons', async () => {
+  authState.user = { id: 4, permissions: ['jobs.view', 'checklist.execute', 'stops.approve'] };
+  fetchJobChecklist.mockResolvedValue(waitingStop(3));
+  renderWithProviders(<I18nProvider><ChecklistSection job={job} /></I18nProvider>);
+
+  expect(await screen.findByRole('button', { name: 'STOPni tasdiqlash' })).toBeInTheDocument();
 });

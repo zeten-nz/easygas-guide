@@ -2,7 +2,6 @@
 export const jobsBUz = {
   // ---- Shared within module -------------------------------------------------
   'jb.reasonLine': 'Sabab: {reason}',
-  'jb.optionalSuffix': '(ixtiyoriy)',
   'jb.noteOptional': 'Izoh (ixtiyoriy)',
   'jb.noteRequired': 'Izoh (majburiy — chegaradan chiqish sababi)',
   'jb.step.deviationWarn': '«{names}» chegaradan tashqarida. Davom etish uchun sababini izohga yozing — bu holat riskka yoziladi.',
@@ -19,6 +18,10 @@ export const jobsBUz = {
   // ---- Checklist section ----------------------------------------------------
   'jb.checklist.notAssigned': 'Checklist hali biriktirilmagan',
   'jb.checklist.progressDone': '{completed} / {total} bajarildi',
+  'jb.wizard.progressAria': 'Bosqichlar',
+  'jb.wizard.stepOf': '{n}-bosqich / {total}',
+  'jb.wizard.back': 'Orqaga',
+  'jb.wizard.next': 'Oldinga',
   'jb.checklist.finished': 'Checklist yakunlandi',
   'jb.checklist.stopSubmittedInfo':
     "STOP checkpoint yuborildi — Master tasdig'i kutilmoqda. Tasdiqlangunga qadar keyingi bosqichlar yopiq.",
@@ -83,6 +86,7 @@ export const jobsBUz = {
   // ---- STOP decision panel --------------------------------------------------
   'jb.stop.approvedToast': 'STOP tasdiqlandi — ish davom etishi mumkin',
   'jb.stop.rejectedToast': 'STOP rad etildi',
+  'jb.stop.selfDecision': "Bu STOPni o'zingiz yuborgansiz — uni boshqa Master tasdiqlashi kerak.",
   'jb.stop.masterRequired': "Master tasdig'i talab qilinadi — {name} tomonidan yuborilgan.",
   'jb.stop.tech': 'usta',
   'jb.stop.decisionRequired': 'Master qarori talab qilinadi',
@@ -159,7 +163,7 @@ export const jobsBUz = {
   'jb.risk.resolveTitle': 'Xavfni hal qilish',
   'jb.risk.resolveQuestion': "— qanday chora ko'rildi?",
   'jb.risk.resolveNoteLabel': 'Izoh (majburiy)',
-  'jb.risk.resolveMitigationLabel': "Ko'rilgan chora (ixtiyoriy)",
+  'jb.risk.resolveMitigationLabel': "Ko'rilgan chora",
   'jb.risk.resolveConfirm': 'Hal qilindi',
   'jb.risk.resolvedToast': 'Xavf hal qilindi',
 

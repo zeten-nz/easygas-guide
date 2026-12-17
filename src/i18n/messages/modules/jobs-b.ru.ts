@@ -4,7 +4,6 @@ import type { jobsBUz } from './jobs-b.uz';
 export const jobsBRu: Record<keyof typeof jobsBUz, string> = {
   // ---- Shared within module -------------------------------------------------
   'jb.reasonLine': 'Причина: {reason}',
-  'jb.optionalSuffix': '(необязательно)',
   'jb.noteOptional': 'Комментарий (необязательно)',
   'jb.noteRequired': 'Комментарий (обязательно — причина выхода за границы)',
   'jb.step.deviationWarn': '«{names}» вне допустимых границ. Чтобы продолжить, укажите причину в комментарии — это будет зафиксировано как риск.',
@@ -21,6 +20,10 @@ export const jobsBRu: Record<keyof typeof jobsBUz, string> = {
   // ---- Checklist section ----------------------------------------------------
   'jb.checklist.notAssigned': 'Чек-лист ещё не назначен',
   'jb.checklist.progressDone': '{completed} / {total} выполнено',
+  'jb.wizard.progressAria': 'Этапы',
+  'jb.wizard.stepOf': 'Этап {n} из {total}',
+  'jb.wizard.back': 'Назад',
+  'jb.wizard.next': 'Вперёд',
   'jb.checklist.finished': 'Чек-лист завершён',
   'jb.checklist.stopSubmittedInfo':
     'Контрольная точка STOP отправлена — ожидается подтверждение старшего мастера. До подтверждения следующие шаги закрыты.',
@@ -85,6 +88,7 @@ export const jobsBRu: Record<keyof typeof jobsBUz, string> = {
   // ---- STOP decision panel --------------------------------------------------
   'jb.stop.approvedToast': 'STOP подтверждён — работу можно продолжить',
   'jb.stop.rejectedToast': 'STOP отклонён',
+  'jb.stop.selfDecision': 'Этот STOP отправили вы — его должен подтвердить другой мастер.',
   'jb.stop.masterRequired': 'Требуется подтверждение старшего мастера — отправлено пользователем {name}.',
   'jb.stop.tech': 'мастер',
   'jb.stop.decisionRequired': 'Требуется решение старшего мастера',
@@ -161,7 +165,7 @@ export const jobsBRu: Record<keyof typeof jobsBUz, string> = {
   'jb.risk.resolveTitle': 'Устранение риска',
   'jb.risk.resolveQuestion': '— какие меры приняты?',
   'jb.risk.resolveNoteLabel': 'Комментарий (обязательно)',
-  'jb.risk.resolveMitigationLabel': 'Принятые меры (необязательно)',
+  'jb.risk.resolveMitigationLabel': 'Принятые меры',
   'jb.risk.resolveConfirm': 'Устранено',
   'jb.risk.resolvedToast': 'Риск устранён',
 

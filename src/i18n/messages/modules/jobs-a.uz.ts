@@ -64,6 +64,8 @@ export const jobsAUz = {
   'ja.detail.title': 'Ish #{id}',
   'ja.detail.toastCancelled': 'Ish bekor qilindi',
   'ja.detail.backToList': "Ishlar ro'yxatiga qaytish",
+  'ja.detail.showInfo': "Ma'lumot",
+  'ja.detail.hideInfo': "Ma'lumotni yopish",
   'ja.detail.start': 'Ishni boshlash',
   'ja.detail.cancelledPrefix': 'Bekor qilingan',
   'ja.detail.createdBy': 'Ochdi: {name}',
@@ -92,7 +94,7 @@ export const jobsAUz = {
   'ja.assign.modalTitle': 'Texnik biriktirish',
   'ja.assign.technicianLabel': 'Texnik (filial ichidan)',
   'ja.assign.selectPlaceholder': '— Tanlang —',
-  'ja.assign.reasonLabel': 'Sabab (ixtiyoriy)',
+  'ja.assign.reasonLabel': 'Sabab',
 
   // ---- Responsible-technician filter (TechnicianFilter) ---------------------
   'ja.techfilter.filterAria': "Mas'ul texnik bo'yicha filtr",

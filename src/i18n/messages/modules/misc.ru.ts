@@ -82,11 +82,11 @@ export const miscRu: Record<keyof typeof miscUz, string> = {
   'm.vehicleForm.plate': 'Гос. номер',
   'm.vehicleForm.make': 'Марка',
   'm.vehicleForm.model': 'Модель',
-  'm.vehicleForm.year': 'Год (необязательно)',
-  'm.vehicleForm.mileage': 'Пробег, км (необязательно)',
-  'm.vehicleForm.engine': 'Двигатель (необязательно)',
+  'm.vehicleForm.year': 'Год',
+  'm.vehicleForm.mileage': 'Пробег, км',
+  'm.vehicleForm.engine': 'Двигатель',
   'm.vehicleForm.enginePlaceholder': '1.5 бензин',
-  'm.vehicleForm.vin': 'VIN (необязательно)',
+  'm.vehicleForm.vin': 'VIN',
   'm.vehicleForm.vinPlaceholder': 'VIN из 17 символов',
 
   // ---- Form validation (stored as keys, resolved at render) -----------------

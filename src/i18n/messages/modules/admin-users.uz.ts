@@ -52,6 +52,12 @@ export const adminUsersUz = {
   'au.userDetail.errorTitle': 'Xatolik yuz berdi',
   'au.userDetail.notFoundBody': "Bunday xodim mavjud emas yoki u sizning ko'rish doirangizdan tashqarida.",
   'au.userDetail.forbiddenBody': "Bu xodim ma'lumotlarini ko'rishga ruxsatingiz yo'q.",
+  'au.master.title': 'Biriktirilgan Master',
+  'au.master.hint': "Usta Masterni o'zi tanlamaydi. Bu ustaning STOP bosqichlarini faqat shu Master tasdiqlaydi.",
+  'au.master.label': 'Master',
+  'au.master.none': '— Biriktirilmagan —',
+  'au.master.noBranch': 'Avval ustaga filial biriktiring.',
+  'au.master.saved': 'Master biriktirildi',
   'au.userDetail.blockBody': 'bloklanadi: barcha faol sessiyalari darhol bekor qilinadi va tizimga kira olmaydi.',
 
   // ---- User form modal ------------------------------------------------------
@@ -68,7 +74,7 @@ export const adminUsersUz = {
   'au.userForm.rolePlaceholder': 'Rolni tanlang',
   'au.userForm.roleRequired': 'Rol tanlanishi shart',
   'au.userForm.branch': 'Filial',
-  'au.userForm.branchOptional': 'Filial (ixtiyoriy)',
+  'au.userForm.branchOptional': 'Filial',
   'au.userForm.branchPlaceholder': 'Filialni tanlang',
   'au.userForm.branchNone': '— Filialsiz —',
   'au.userForm.branchRequiredForRole': 'Bu rol uchun filial tanlanishi shart',
@@ -136,9 +142,9 @@ export const adminUsersUz = {
   'au.branchForm.namePlaceholder': 'Masalan: EASY GAS Chilonzor',
   'au.branchForm.nameRequired': 'Filial nomi kiritilishi shart',
   'au.branchForm.nameMin': 'Kamida 3 ta belgi',
-  'au.branchForm.address': 'Manzil (ixtiyoriy)',
+  'au.branchForm.address': 'Manzil',
   'au.branchForm.addressPlaceholder': "Ko'cha, tuman",
   'au.branchForm.addressTooLong': 'Manzil juda uzun',
-  'au.branchForm.phone': 'Telefon (ixtiyoriy)',
+  'au.branchForm.phone': 'Telefon',
   'au.branchForm.phoneInvalid': "Telefon raqam noto'g'ri formatda",
 } as const;

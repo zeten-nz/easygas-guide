@@ -54,6 +54,12 @@ export const adminUsersRu: Record<keyof typeof adminUsersUz, string> = {
   'au.userDetail.errorTitle': 'Произошла ошибка',
   'au.userDetail.notFoundBody': 'Такой сотрудник не существует или находится вне вашей зоны видимости.',
   'au.userDetail.forbiddenBody': 'У вас нет прав на просмотр данных этого сотрудника.',
+  'au.master.title': 'Закреплённый старший мастер',
+  'au.master.hint': 'Сотрудник не выбирает старшего мастера сам. STOP-этапы этого сотрудника подтверждает только он.',
+  'au.master.label': 'Старший мастер',
+  'au.master.none': '— Не закреплён —',
+  'au.master.noBranch': 'Сначала укажите филиал сотрудника.',
+  'au.master.saved': 'Старший мастер закреплён',
   'au.userDetail.blockBody':
     'будет заблокирован: все активные сессии немедленно завершатся, и вход в систему станет невозможен.',
 
@@ -71,7 +77,7 @@ export const adminUsersRu: Record<keyof typeof adminUsersUz, string> = {
   'au.userForm.rolePlaceholder': 'Выберите роль',
   'au.userForm.roleRequired': 'Выберите роль',
   'au.userForm.branch': 'Филиал',
-  'au.userForm.branchOptional': 'Филиал (необязательно)',
+  'au.userForm.branchOptional': 'Филиал',
   'au.userForm.branchPlaceholder': 'Выберите филиал',
   'au.userForm.branchNone': '— Без филиала —',
   'au.userForm.branchRequiredForRole': 'Для этой роли необходимо выбрать филиал',
@@ -139,9 +145,9 @@ export const adminUsersRu: Record<keyof typeof adminUsersUz, string> = {
   'au.branchForm.namePlaceholder': 'Например: EASY GAS Чиланзар',
   'au.branchForm.nameRequired': 'Введите название филиала',
   'au.branchForm.nameMin': 'Минимум 3 символа',
-  'au.branchForm.address': 'Адрес (необязательно)',
+  'au.branchForm.address': 'Адрес',
   'au.branchForm.addressPlaceholder': 'Улица, район',
   'au.branchForm.addressTooLong': 'Адрес слишком длинный',
-  'au.branchForm.phone': 'Телефон (необязательно)',
+  'au.branchForm.phone': 'Телефон',
   'au.branchForm.phoneInvalid': 'Неверный формат номера телефона',
 };

@@ -128,17 +128,17 @@ export const catalogUz = {
 
   // ---- Form labels / placeholders ------------------------------------------
   'cat.form.codeSku': 'Kod (SKU)',
-  'cat.form.brandOptional': 'Brend (ixtiyoriy)',
-  'cat.form.unitOptional': "O'lchov birligi (ixtiyoriy)",
+  'cat.form.brandOptional': 'Brend',
+  'cat.form.unitOptional': "O'lchov birligi",
   'cat.form.priceProduct': "Narx (so'm) — bo'sh qoldirilsa noma'lum",
   'cat.form.pricePlaceholder': 'Masalan: 1500000',
-  'cat.form.priceReasonLabel': "Narx o'zgarishi sababi (ixtiyoriy)",
+  'cat.form.priceReasonLabel': "Narx o'zgarishi sababi",
   'cat.form.priceReasonPlaceholder': "Narx o'zgarsa, tarixda saqlanadi",
-  'cat.form.durationLabel': 'Davomiyligi (daqiqa, ixtiyoriy)',
+  'cat.form.durationLabel': 'Davomiyligi (daqiqa)',
   'cat.form.priceService': "Narx (so'm) — bo'sh = noma'lum",
-  'cat.form.taxRateLabel': 'Soliq stavkasi (%, ixtiyoriy)',
+  'cat.form.taxRateLabel': 'Soliq stavkasi (%)',
   'cat.form.taxPlaceholder': 'Masalan: 12',
-  'cat.form.priceInclusiveLabel': "Soliq bilan narx (so'm, ixtiyoriy)",
+  'cat.form.priceInclusiveLabel': "Soliq bilan narx (so'm)",
   'cat.form.taxNote': "Soliq siyosati universal emas — faqat aniq bo'lsa kiriting.",
 
   // ---- Modal titles --------------------------------------------------------

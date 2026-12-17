@@ -200,6 +200,7 @@ export type JobStepStatus = 'PENDING' | 'COMPLETED' | 'WAITING_APPROVAL' | 'APPR
 export interface StepStopApproval {
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   attempt: number;
+  submittedById: number;
   submittedByName: string;
   submittedAt: string;
   decidedByName: string | null;

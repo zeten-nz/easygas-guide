@@ -30,6 +30,14 @@ const CONDITION_LABELS: { key: keyof jobsApi.CompletionInfo['readiness']['condit
 ];
 
 /** §22–23 completion workspace: readiness, signable summary, signature, close. */
+const STEP_REASON_CODES = new Set([
+  'CHECKLIST_INCOMPLETE',
+  'STOP_APPROVAL_PENDING',
+  'STOP_REJECTED',
+  'REQUIRED_PHOTOS_MISSING',
+  'INVALID_MEASUREMENT',
+]);
+
 export function CompletionSection({ job }: { job: Job }) {
   const t = useT();
   const fmtDt = useDateTime();
@@ -122,6 +130,7 @@ export function CompletionSection({ job }: { job: Job }) {
   const { readiness, signature } = completionQuery.data;
   const checklistDone = readiness.conditions.checklist && readiness.conditions.stops;
   const needSignature = !signature && checklistDone;
+  const otherReasons = readiness.reasons.filter((r) => !STEP_REASON_CODES.has(r.code));
 
   return (
     <div className="rounded-3xl border border-[var(--border-1)] bg-[var(--surface)] p-5">
@@ -157,9 +166,12 @@ export function CompletionSection({ job }: { job: Job }) {
         })}
       </div>
 
-      {readiness.reasons.length > 0 && (
+      {/* Per-step reasons (unfinished steps, their photos and measurements) are
+          left out: the step progress bar already shows what is left, and a long
+          list of every step helps nobody. Other blockers (risk, signature) stay. */}
+      {otherReasons.length > 0 && (
         <Alert tone="info" className="mt-3">
-          {readiness.reasons.map((r) => (
+          {otherReasons.map((r) => (
             <span key={r.code + r.message} className="block">
               {r.message}
             </span>

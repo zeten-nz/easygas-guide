@@ -215,6 +215,10 @@ export const uz = {
   'error.STOP_APPROVAL_PENDING': 'STOP tasdig‘i kutilmoqda',
   'error.STOP_REJECTED': 'STOP rad etildi',
   'error.RISK_POLICY_NOT_APPROVED': 'Xavf siyosati tasdiqlanmagan',
+  'error.STOP_NOT_YOUR_TEAM': "Bu ustaning STOP bosqichini faqat unga biriktirilgan Master tasdiqlaydi",
+  'error.INVALID_MASTER': 'Tanlangan foydalanuvchi faol Master emas',
+  'error.MASTER_BRANCH_MISMATCH': "Usta va Master bitta filialda bo'lishi kerak",
+  'error.STOP_SELF_DECISION': "O'zingiz bajargan STOP bosqichini o'zingiz tasdiqlay olmaysiz — boshqa Master tasdiqlashi kerak",
   'error.TEMPLATE_HAS_HISTORY': "Nashr qilingan shablonni o'chirib bo'lmaydi",
   'error.fallback': "Kutilmagan xatolik yuz berdi. Qayta urinib ko'ring.",
 } as const;
