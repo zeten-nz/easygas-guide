@@ -51,3 +51,9 @@ test('validation error switches language immediately and keeps typed values (§6
   expect(screen.queryByText('Parol kiritilishi shart')).toBeNull();
   expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('90 123 45 67');
 });
+
+test('"Meni eslab qol" is ticked by default (Telegram mini app keeps the login)', () => {
+  renderLogin();
+  const remember = screen.getByRole('checkbox', { name: 'Meni eslab qol' }) as HTMLInputElement;
+  expect(remember.checked).toBe(true);
+});

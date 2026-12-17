@@ -38,7 +38,7 @@ export function LoginPage() {
     setValue,
     formState: { errors },
   } = useForm<FormValues>({
-    defaultValues: { phone: '', password: '', rememberMe: false },
+    defaultValues: { phone: '', password: '', rememberMe: true },
   });
 
   const loginMutation = useMutation({
