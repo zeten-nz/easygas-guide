@@ -11,6 +11,7 @@ import { AppShell } from '../pages/app/AppShell';
 import { LoginPage } from '../pages/auth/LoginPage';
 import { ChangePasswordPage } from '../pages/auth/ChangePasswordPage';
 import { HomePage } from '../pages/app/HomePage';
+import { ApprovalsPage } from '../pages/app/ApprovalsPage';
 import { NotFoundPage } from '../pages/app/NotFoundPage';
 
 /**
@@ -98,6 +99,10 @@ export const router = createBrowserRouter([
               { path: 'my-jobs', element: <MyJobsPage /> },
               { path: 'jobs/:id', element: <JobDetailPage /> },
             ],
+          },
+          {
+            element: <PermissionRoute permission="stops.approve" />,
+            children: [{ path: 'approvals', element: <ApprovalsPage /> }],
           },
           {
             element: <PermissionRoute permission="risk.matrix.approve" />,

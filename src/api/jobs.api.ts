@@ -90,6 +90,25 @@ export async function completeStep(jobId: number, stepId: number, input: Complet
 
 // --- STOP approval (§17–18) ---
 
+export interface PendingStop {
+  jobId: number;
+  jobStepId: number;
+  stepName: string;
+  stepOrder: number;
+  vehicle: { make: string | null; model: string | null; plateNumber: string | null };
+  submittedByName: string;
+  submittedAt: string;
+  attempt: number;
+  measurements: { name: string; unit: string; kind: string; value: number | null; valueText: string | null; withinRange: boolean | null }[];
+  photoIds: number[];
+}
+
+/** The Master's approval inbox: STOPs this user may decide now, oldest first. */
+export async function fetchPendingStops(): Promise<{ stops: PendingStop[]; total: number }> {
+  const { data } = await api.get('/stops/pending');
+  return data;
+}
+
 export async function approveStop(jobId: number): Promise<JobChecklist> {
   const { data } = await api.post(`/jobs/${jobId}/stop/approve`);
   return data.checklist;

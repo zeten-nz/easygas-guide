@@ -24,6 +24,7 @@ import { AssignmentPanel } from './AssignmentPanel';
 import { RiskPanel } from './RiskPanel';
 import { JobEvidenceGallery } from './JobEvidenceGallery';
 import { StartJobModal } from './StartJobModal';
+import { JobTopBar } from './JobTopBar';
 import { useAuth } from '../../features/auth/auth-context';
 import * as jobsApi from '../../api/jobs.api';
 import { getApiError } from '../../api/client';
@@ -113,16 +114,31 @@ export function JobDetailPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
+      <JobTopBar
+        job={job}
+        backTo={can(actor, 'checklist.execute') ? '/app/my-jobs' : '/app/jobs'}
+        working={working}
+        infoOpen={infoOpen}
+        onToggleInfo={() => setInfoOpen((v) => !v)}
+        onStart={showStart ? () => setStartOpen(true) : undefined}
+        onCancel={showCancel ? () => setCancelOpen(true) : undefined}
+      />
       <Link
         to="/app/jobs"
-        className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-2)] transition-colors hover:text-[var(--text-1)]"
+        className="hidden items-center gap-1.5 text-sm font-medium lg:inline-flex text-[var(--text-2)] transition-colors hover:text-[var(--text-1)]"
       >
         <ArrowLeft className="size-4" />
         {t('ja.jobs.title')}
       </Link>
 
       {/* Identity header — compact: what car this is, its status and actions */}
-      <div className="mt-4 rounded-3xl border border-[var(--border-1)] bg-[var(--surface)] p-5 sm:p-6">
+      {/* On phones the top bar carries identity + actions while working; the card
+          returns when "Ma'lumot" is opened or the job is not being worked on. */}
+      <div
+        className={`mt-4 rounded-3xl border border-[var(--border-1)] bg-[var(--surface)] p-5 sm:p-6 ${
+          working && !infoOpen ? 'hidden lg:block' : ''
+        }`}
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <h1 className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xl font-bold text-[var(--text-1)] sm:text-2xl">
@@ -243,7 +259,7 @@ export function JobDetailPage() {
       )}
 
       {/* Checklist — one step per screen */}
-      <div className="mt-6">
+      <div className={working && !infoOpen ? 'lg:mt-6' : 'mt-6'}>
         <ChecklistSection job={job} />
       </div>
 

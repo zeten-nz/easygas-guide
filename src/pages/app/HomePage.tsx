@@ -5,6 +5,7 @@ import { useT } from '../../i18n/i18n';
 import { roleLabel } from '../../i18n/labels';
 import type { MessageKey } from '../../i18n/types';
 import { NAV_GROUPS } from './nav-config';
+import { StopInbox } from './StopInbox';
 
 /** One honest line per destination — describes the task, never invented metrics. */
 const DESCRIPTION_KEYS: Record<string, MessageKey> = {
@@ -26,7 +27,8 @@ export function HomePage() {
   if (!user) return null;
 
   const cards = NAV_GROUPS.flatMap((g) => g.items).filter(
-    (it) => it.permission !== null && can(user, it.permission),
+    // The approvals inbox is shown in full at the top of Home, not as a tile.
+    (it) => it.permission !== null && can(user, it.permission) && it.badge !== 'pendingStops',
   );
 
   return (
@@ -35,6 +37,8 @@ export function HomePage() {
         <h1 className="text-2xl font-bold text-[var(--text-1)]">{t('home.welcome', { name: user.firstName })}</h1>
         <p className="mt-1 text-sm text-[var(--text-2)]">{roleLabel(user.role, t)}</p>
       </div>
+
+      <StopInbox />
 
       {cards.length > 0 ? (
         <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -4,6 +4,7 @@ import { renderWithProviders } from '../../test/utils';
 import { I18nProvider } from '../../i18n/i18n';
 
 vi.mock('../../api/users.api', () => ({ fetchOwnProfile: vi.fn() }));
+vi.mock('../../features/auth/auth-context', () => ({ useAuth: () => ({ logout: vi.fn() }) }));
 import { fetchOwnProfile } from '../../api/users.api';
 import { ProfilePage } from './ProfilePage';
 

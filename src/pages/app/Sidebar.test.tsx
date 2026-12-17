@@ -1,6 +1,7 @@
 import { test, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const user = {
   id: 1,
@@ -24,11 +25,13 @@ import { I18nProvider } from '../../i18n/i18n';
 
 test('renders only the nav items the user is authorized for (no dead links)', () => {
   render(
+    <QueryClientProvider client={new QueryClient()}>
     <I18nProvider>
       <MemoryRouter>
         <Sidebar />
       </MemoryRouter>
-    </I18nProvider>,
+    </I18nProvider>
+    </QueryClientProvider>,
   );
   // Always-visible home + authorized items.
   expect(screen.getByRole('link', { name: 'Bosh sahifa' })).toBeInTheDocument();

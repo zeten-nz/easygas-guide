@@ -5,6 +5,7 @@ import { can } from '../../lib/permissions';
 import { cn } from '../../lib/utils';
 import { useT } from '../../i18n/i18n';
 import { NAV_GROUPS } from './nav-config';
+import { usePendingStops } from '../../features/stops/use-pending-stops';
 
 /**
  * Grouped workspace navigation. Rendered as a fixed rail on desktop and inside
@@ -15,6 +16,7 @@ import { NAV_GROUPS } from './nav-config';
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const { user } = useAuth();
   const t = useT();
+  const { count: pendingStops } = usePendingStops();
   if (!user) return null;
 
   return (
@@ -68,7 +70,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                               item.highlight ? 'text-white' : isActive ? 'text-blue-600' : 'text-[var(--text-3)]',
                             )}
                           />
-                          {t(item.labelKey)}
+                          <span className="min-w-0 flex-1">{t(item.labelKey)}</span>
+                          {item.badge === 'pendingStops' && pendingStops > 0 && (
+                            <span className="rounded-full bg-brand-500 px-2 py-0.5 text-xs font-bold text-white">{pendingStops}</span>
+                          )}
                         </>
                       )}
                     </NavLink>
