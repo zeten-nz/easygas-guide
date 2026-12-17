@@ -128,14 +128,32 @@ export const VERSION_STATUS_LABELS: Record<VersionStatus, string> = {
   ARCHIVED: 'Arxivlangan',
 };
 
+/** NUMBER: unit + min/max. BOOLEAN: yes/no. SELECT: one of options. TEXT: free text. */
+export type MeasurementKind = 'NUMBER' | 'BOOLEAN' | 'SELECT' | 'TEXT';
+/** HARD: an out-of-rule answer blocks the step. NOTE: allowed with a step note (raises a risk). */
+export type LimitMode = 'HARD' | 'NOTE';
+
 export interface MeasurementDef {
   id: number;
   name: string;
+  kind: MeasurementKind;
   unit: string;
   minValue: number | null;
   maxValue: number | null;
+  /** NUMBER: target value; BOOLEAN: 1 (yes) / 0 (no) required, null = any. */
   expectedValue: number | null;
+  /** SELECT only. */
+  options: string[] | null;
+  /** SELECT only: the required option, null = any. */
+  expectedText: string | null;
+  limitMode: LimitMode;
   required: boolean;
+}
+
+export interface PhotoSlot {
+  id: number;
+  code: string;
+  label: string;
 }
 
 export interface TemplateStep {
@@ -148,6 +166,8 @@ export interface TemplateStep {
   riskWeight: number;
   requiredPhotos: number;
   measurements: MeasurementDef[];
+  /** Named required photos; when non-empty they ARE the photo requirement. */
+  photoSlots: PhotoSlot[];
 }
 
 export interface TemplateVersion {
@@ -171,6 +191,7 @@ export interface ChecklistTemplate {
 
 export interface JobStepMeasurement extends MeasurementDef {
   submittedValue: number | null;
+  submittedText: string | null;
   isWithinRange: boolean | null;
 }
 
@@ -189,6 +210,7 @@ export interface StepStopApproval {
 export interface StepPhoto {
   id: number;
   attempt: number;
+  slotId: number | null;
   originalName: string;
   mimeType: string;
   sizeBytes: number;
@@ -215,6 +237,8 @@ export interface JobStep {
   stopApproval: StepStopApproval | null;
   currentAttempt: number;
   photos: StepPhoto[];
+  /** Named slots with whether the current attempt already has a photo for each. */
+  photoSlots: (PhotoSlot & { covered: boolean })[];
   photoProgress: { have: number; need: number };
 }
 

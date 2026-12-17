@@ -79,7 +79,8 @@ export async function assignChecklist(jobId: number, templateId: number): Promis
 
 export interface CompleteStepInput {
   note?: string | null;
-  measurements: { measurementId: number; value: number }[];
+  /** NUMBER/BOOLEAN answers use value (BOOLEAN: 1 yes, 0 no); SELECT/TEXT use valueText. */
+  measurements: { measurementId: number; value?: number | null; valueText?: string | null }[];
 }
 
 export async function completeStep(jobId: number, stepId: number, input: CompleteStepInput): Promise<JobChecklist> {
@@ -107,8 +108,10 @@ export async function reworkStop(jobId: number): Promise<JobChecklist> {
 
 // --- Photo evidence (§19) ---
 
-export async function uploadStepPhoto(jobId: number, stepId: number, file: File): Promise<void> {
+export async function uploadStepPhoto(jobId: number, stepId: number, file: File, slotId?: number | null): Promise<void> {
   const form = new FormData();
+  // Text fields before the file so the server sees them when the file arrives.
+  if (slotId != null) form.append('slotId', String(slotId));
   form.append('photo', file);
   await api.post(`/jobs/${jobId}/checklist/steps/${stepId}/photos`, form);
 }

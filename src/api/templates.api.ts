@@ -1,5 +1,5 @@
 import { api } from './client';
-import type { ChecklistTemplate } from '../types/entities';
+import type { ChecklistTemplate, LimitMode, MeasurementKind } from '../types/entities';
 
 export interface StepInput {
   name: string;
@@ -10,12 +10,17 @@ export interface StepInput {
   requiredPhotos?: number;
   measurements: {
     name: string;
-    unit: string;
+    kind?: MeasurementKind;
+    unit?: string;
     minValue?: number | null;
     maxValue?: number | null;
     expectedValue?: number | null;
+    options?: string[] | null;
+    expectedText?: string | null;
+    limitMode?: LimitMode;
     required?: boolean;
   }[];
+  photoSlots?: { code: string; label: string }[];
 }
 
 export async function fetchTemplates(): Promise<ChecklistTemplate[]> {

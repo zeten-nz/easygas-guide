@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowUp,
   Archive,
+  Camera,
   OctagonAlert,
   Pencil,
   Plus,
@@ -15,6 +16,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
+import { measurementRule } from '../../../lib/measurement-format';
 import { Alert } from '../../../components/ui/Alert';
 import { Spinner } from '../../../components/ui/Spinner';
 import { ConfirmDialog } from '../../../components/ui/ConfirmDialog';
@@ -257,6 +259,9 @@ export function TemplateDetailPage() {
                         )}
                       </p>
                       {step.description && <p className="mt-0.5 text-sm text-[var(--text-2)]">{step.description}</p>}
+                      {step.requirements && (
+                        <p className="mt-1 whitespace-pre-line text-[13px] text-[var(--text-2)]">{step.requirements}</p>
+                      )}
                       {step.measurements.length > 0 && (
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {step.measurements.map((m) => (
@@ -265,10 +270,20 @@ export function TemplateDetailPage() {
                               className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-xs text-[var(--text-2)]"
                             >
                               <Ruler className="size-3" />
-                              {m.name}
-                              {m.minValue != null || m.maxValue != null
-                                ? `: ${m.minValue ?? '−∞'}–${m.maxValue ?? '+∞'} ${m.unit}`
-                                : ` (${m.unit})`}
+                              {m.name}: {measurementRule(m, t)}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                      {(step.photoSlots ?? []).length > 0 && (
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {step.photoSlots.map((p) => (
+                            <span
+                              key={p.id}
+                              className="inline-flex items-center gap-1 rounded-full bg-[var(--surface)] px-2.5 py-0.5 text-xs text-[var(--text-2)]"
+                            >
+                              <Camera className="size-3" />
+                              {p.code} {p.label}
                             </span>
                           ))}
                         </div>
