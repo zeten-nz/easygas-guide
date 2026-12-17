@@ -8,6 +8,7 @@ import { NAV_GROUPS } from './nav-config';
 
 /** One honest line per destination — describes the task, never invented metrics. */
 const DESCRIPTION_KEYS: Record<string, MessageKey> = {
+  '/app/jobs/new': 'home.desc.newJob',
   '/app/my-jobs': 'home.desc.myJobs',
   '/app/jobs': 'home.desc.jobs',
   '/app/admin/users': 'home.desc.users',
@@ -41,14 +42,26 @@ export function HomePage() {
             <Link
               key={item.to}
               to={item.to}
-              className="group flex items-start gap-3.5 rounded-2xl border border-[var(--border-1)] bg-[var(--surface)] p-4 transition-colors hover:border-blue-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40"
+              className={
+                item.highlight
+                  ? 'group flex items-center gap-3.5 rounded-2xl bg-brand-500 p-4 text-white shadow-sm transition-colors hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 sm:col-span-2 lg:col-span-3'
+                  : 'group flex items-start gap-3.5 rounded-2xl border border-[var(--border-1)] bg-[var(--surface)] p-4 transition-colors hover:border-blue-500/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/40'
+              }
             >
-              <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 transition-colors group-hover:bg-blue-100">
+              <span
+                className={
+                  item.highlight
+                    ? 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-white/20 text-white'
+                    : 'flex size-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-700 transition-colors group-hover:bg-blue-100'
+                }
+              >
                 <item.icon className="size-5" />
               </span>
               <span className="min-w-0">
-                <span className="block font-semibold text-[var(--text-1)]">{t(item.labelKey)}</span>
-                <span className="mt-0.5 block text-sm text-[var(--text-2)]">
+                <span className={item.highlight ? 'block text-lg font-bold' : 'block font-semibold text-[var(--text-1)]'}>
+                  {t(item.labelKey)}
+                </span>
+                <span className={item.highlight ? 'mt-0.5 block text-sm text-white/85' : 'mt-0.5 block text-sm text-[var(--text-2)]'}>
                   {DESCRIPTION_KEYS[item.to] ? t(DESCRIPTION_KEYS[item.to]) : ''}
                 </span>
               </span>

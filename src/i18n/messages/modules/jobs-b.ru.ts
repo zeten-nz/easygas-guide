@@ -67,7 +67,16 @@ export const jobsBRu: Record<keyof typeof jobsBUz, string> = {
   'jb.upload.retryDesc': 'Файл не сохранён — можно отправить повторно.',
   'jb.upload.needed': 'Необходимые фото: {have}/{need}',
   'jb.upload.button': 'Загрузить фото',
-  'jb.upload.hint': 'JPEG/PNG/WebP, максимум 10 МБ. Фото сохраняются как доказательство и не удаляются.',
+  'jb.upload.hint': 'JPEG/PNG/WebP, максимум 10 МБ. При замене старое фото удаляется.',
+  'jb.upload.replace': 'Заменить',
+  'jb.upload.remove': 'Удалить фото',
+  'jb.upload.removedToast': 'Фото удалено',
+  'jb.edit.button': 'Изменить',
+  'jb.edit.title': 'Изменение этапа',
+  'jb.edit.confirm': 'Начать изменение',
+  'jb.edit.body': '«{name}» будет открыт снова: измените значения и фото и отправьте повторно.{stop}',
+  'jb.edit.stopClause': ' Это STOP — он снова уйдёт на подтверждение старшему мастеру.',
+  'jb.edit.openedToast': '«{name}» открыт для изменения',
 
   // ---- Redo step ------------------------------------------------------------
   'jb.redo.reopenedToast': '«{name}» снова открыт для исправления',
@@ -286,7 +295,9 @@ export const jobsBRu: Record<keyof typeof jobsBUz, string> = {
   'jb.viewer.next': 'Следующее фото',
 
   // ---- Evidence gallery -----------------------------------------------------
-  'jb.gallery.title': 'Фото',
+  'jb.gallery.title': 'Отправленные фото',
+  'jb.gallery.allSteps': 'Все',
+  'jb.gallery.filterAria': 'Фильтр по этапам',
   'jb.gallery.total': 'Всего {total} шт.',
   'jb.gallery.loadError': 'Не удалось загрузить фото',
   'jb.gallery.empty': 'Для этой работы нет фотодоказательств.',

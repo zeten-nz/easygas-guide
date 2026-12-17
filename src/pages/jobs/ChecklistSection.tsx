@@ -13,6 +13,7 @@ import {
   Hourglass,
   Lock,
   OctagonAlert,
+  Pencil,
   Ruler,
   ShieldCheck,
   Wrench,
@@ -269,14 +270,28 @@ function submittedDisplay(m: JobStepMeasurement, t: ReturnType<typeof useT>): st
   return `${m.submittedValue} ${m.unit}`;
 }
 
+function previousAnswers(step: JobStep): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of step.measurements) {
+    if (m.kind === 'SELECT' || m.kind === 'TEXT') {
+      if (m.submittedText != null) out[String(m.id)] = m.submittedText;
+    } else if (m.submittedValue != null) {
+      out[String(m.id)] = String(m.submittedValue);
+    }
+  }
+  return out;
+}
+
 function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interactive: boolean }) {
   const t = useT();
   const fmtDt = useDateTime();
   const queryClient = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
 
+  // When a done step is reopened for editing, its previous answers are the
+  // starting point — the technician changes only what was wrong.
   const { register, handleSubmit, control } = useForm<MeasurementFormValues>({
-    defaultValues: { note: '', values: {} },
+    defaultValues: { note: step.note ?? '', values: previousAnswers(step) },
   });
   const watchedValues = useWatch({ control, name: 'values' });
   const deviations = step.measurements.filter((m) => isNoteDeviation(m, watchedValues?.[String(m.id)]));
@@ -417,7 +432,10 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
           )}
 
           {/* Evidence photos (all attempts, immutable) */}
-          {step.photos.length > 0 && <PhotoGallery job={job} step={step} />}
+          {step.photos.length > 0 && !interactive && <PhotoGallery job={job} step={step} />}
+
+          {/* Editing until the job is finished: reopen a done step to fix it. */}
+          {done && job.status === 'IN_PROGRESS' && <EditButton job={job} step={step} onStarted={invalidate} />}
 
           {/* §3 correction: re-open a rejected STOP step */}
           {rejected && job.status === 'REJECTED' && <ReworkButton job={job} step={step} onStarted={invalidate} />}
@@ -453,7 +471,7 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
                       : (m.options ?? []).map((o) => ({ value: o, label: o }));
                   const rule = m.kind === 'SELECT' && !m.expectedText ? '' : ` — ${measurementRule(m, t)}`;
                   return (
-                    <Select key={m.id} label={`${label}${rule}`} defaultValue="" {...register(`values.${m.id}`)}>
+                    <Select key={m.id} label={`${label}${rule}`} {...register(`values.${m.id}`)}>
                       <option value="">{t('jb.step.choose')}</option>
                       {opts.map((o) => (
                         <option key={o.value} value={o.value}>
@@ -584,6 +602,37 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
   });
 
   const enough = step.photoProgress.have >= step.photoProgress.need;
+  const current = step.photos.filter((p) => p.attempt === step.currentAttempt);
+
+  const removeMutation = useMutation({
+    mutationFn: (photoId: number) => jobsApi.removeStepPhoto(job.id, step.id, photoId),
+    onSuccess: () => {
+      toast.success(t('jb.upload.removedToast'));
+      onUploaded();
+    },
+    onError: (err) => toast.error(localizeApiError(getApiError(err).code, t)),
+  });
+
+  const thumb = (photoId: number, alt: string) => (
+    <div className="relative shrink-0">
+      <a href={jobsApi.stepPhotoUrl(job.id, step.id, photoId)} target="_blank" rel="noopener noreferrer">
+        <img
+          src={jobsApi.stepPhotoUrl(job.id, step.id, photoId)}
+          alt={alt}
+          className="size-14 rounded-lg border border-[var(--border-1)] object-cover"
+        />
+      </a>
+      <button
+        type="button"
+        aria-label={`${t('jb.upload.remove')}: ${alt}`}
+        disabled={removeMutation.isPending}
+        onClick={() => removeMutation.mutate(photoId)}
+        className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-brand-500 text-white shadow"
+      >
+        <X className="size-3.5" strokeWidth={3} />
+      </button>
+    </div>
+  );
 
   const fileInput = (
     <input
@@ -609,9 +658,12 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
           {enough && <Check className="size-4 text-emerald-600" strokeWidth={3} />}
         </p>
         <ul className="mt-2 space-y-2">
-          {slots.map((slot) => (
+          {slots.map((slot) => {
+            const photo = current.find((p) => p.slotId === slot.id);
+            return (
             <li key={slot.id} className="flex items-center justify-between gap-3">
-              <span className="min-w-0 text-sm text-[var(--text-1)]">
+              {photo && thumb(photo.id, `${slot.code} ${slot.label}`)}
+              <span className="min-w-0 flex-1 text-sm text-[var(--text-1)]">
                 <b>{slot.code}</b> {slot.label}{' '}
                 <span className={cn('text-xs font-bold', slot.covered ? 'text-emerald-700' : 'text-amber-700')}>
                   · {slot.covered ? t('jb.upload.slotDone') : t('jb.upload.slotMissing')}
@@ -621,7 +673,7 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
                 type="button"
                 variant={slot.covered ? 'ghost' : 'secondary'}
                 size="md"
-                aria-label={`${t('jb.upload.button')}: ${slot.code} ${slot.label}`}
+                aria-label={`${slot.covered ? t('jb.upload.replace') : t('jb.upload.button')}: ${slot.code} ${slot.label}`}
                 loading={uploadMutation.isPending && pendingSlot === slot.id}
                 disabled={uploadMutation.isPending}
                 onClick={() => {
@@ -629,11 +681,12 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
                   inputRef.current?.click();
                 }}
               >
-                {slot.covered ? <Check className="size-4" strokeWidth={3} /> : <Camera className="size-4" />}
-                {t('jb.upload.button')}
+                <Camera className="size-4" />
+                {slot.covered ? t('jb.upload.replace') : t('jb.upload.button')}
               </Button>
             </li>
-          ))}
+            );
+          })}
         </ul>
         {fileInput}
         <p className="mt-1.5 text-xs text-[var(--text-2)]">{t('jb.upload.hint')}</p>
@@ -662,8 +715,52 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
           {t('jb.upload.button')}
         </Button>
       </div>
+      {current.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2.5">{current.map((p) => thumb(p.id, p.originalName))}</div>
+      )}
       {fileInput}
       <p className="mt-1.5 text-xs text-[var(--text-2)]">{t('jb.upload.hint')}</p>
+    </div>
+  );
+}
+
+/** Reopen a done step (same attempt) to change its answers or photos. */
+function EditButton({ job, step, onStarted }: { job: Job; step: JobStep; onStarted: () => void }) {
+  const t = useT();
+  const { user: actor } = useAuth();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const editMutation = useMutation({
+    mutationFn: () => jobsApi.editStep(job.id, step.id),
+    onSuccess: () => {
+      toast.success(t('jb.edit.openedToast', { name: step.name }));
+      onStarted();
+      setConfirmOpen(false);
+    },
+    onError: (err) => {
+      toast.error(localizeApiError(getApiError(err).code, t));
+      setConfirmOpen(false);
+    },
+  });
+
+  if (!can(actor, 'checklist.execute')) return null;
+
+  return (
+    <div className="mt-3">
+      <Button variant="secondary" size="md" onClick={() => setConfirmOpen(true)}>
+        <Pencil className="size-4" />
+        {t('jb.edit.button')}
+      </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={t('jb.edit.title')}
+        confirmLabel={t('jb.edit.confirm')}
+        loading={editMutation.isPending}
+        onConfirm={() => editMutation.mutate()}
+        onCancel={() => setConfirmOpen(false)}
+      >
+        {t('jb.edit.body', { name: step.name, stop: step.isStop ? t('jb.edit.stopClause') : '' })}
+      </ConfirmDialog>
     </div>
   );
 }

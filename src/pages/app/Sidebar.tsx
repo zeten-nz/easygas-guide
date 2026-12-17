@@ -52,15 +52,22 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                         cn(
                           'flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors',
                           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50',
-                          isActive
-                            ? 'bg-blue-50 text-blue-700'
-                            : 'text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text-1)]',
+                          item.highlight
+                            ? 'mb-2 min-h-12 bg-brand-500 font-semibold text-white shadow-sm hover:bg-brand-600'
+                            : isActive
+                              ? 'bg-blue-50 text-blue-700'
+                              : 'text-[var(--text-2)] hover:bg-[var(--surface-2)] hover:text-[var(--text-1)]',
                         )
                       }
                     >
                       {({ isActive }) => (
                         <>
-                          <item.icon className={cn('size-[18px] shrink-0', isActive ? 'text-blue-600' : 'text-[var(--text-3)]')} />
+                          <item.icon
+                            className={cn(
+                              'size-[18px] shrink-0',
+                              item.highlight ? 'text-white' : isActive ? 'text-blue-600' : 'text-[var(--text-3)]',
+                            )}
+                          />
                           {t(item.labelKey)}
                         </>
                       )}

@@ -65,7 +65,16 @@ export const jobsBUz = {
   'jb.upload.retryDesc': 'Fayl saqlanmadi — qaytadan yuborishingiz mumkin.',
   'jb.upload.needed': 'Kerakli rasmlar: {have}/{need}',
   'jb.upload.button': 'Rasm yuklash',
-  'jb.upload.hint': "JPEG/PNG/WebP, maksimum 10 MB. Rasmlar dalil sifatida saqlanadi va o'chirilmaydi.",
+  'jb.upload.hint': "JPEG/PNG/WebP, maksimum 10 MB. Rasmni almashtirsangiz, eskisi o'chiriladi.",
+  'jb.upload.replace': 'Almashtirish',
+  'jb.upload.remove': "Rasmni o'chirish",
+  'jb.upload.removedToast': "Rasm o'chirildi",
+  'jb.edit.button': 'Tahrirlash',
+  'jb.edit.title': 'Bosqichni tahrirlash',
+  'jb.edit.confirm': 'Tahrirlashni boshlash',
+  'jb.edit.body': '"{name}" qayta ochiladi: qiymatlar va rasmlarni o\'zgartirib, qayta yuborasiz.{stop}',
+  'jb.edit.stopClause': " STOP bosqichi bo'lgani uchun u yana Master tasdig'iga boradi.",
+  'jb.edit.openedToast': '"{name}" tahrirlash uchun ochildi',
 
   // ---- Redo step ------------------------------------------------------------
   'jb.redo.reopenedToast': '"{name}" tuzatish uchun qayta ochildi',
@@ -284,7 +293,9 @@ export const jobsBUz = {
   'jb.viewer.next': 'Keyingi rasm',
 
   // ---- Evidence gallery -----------------------------------------------------
-  'jb.gallery.title': 'Fotolar',
+  'jb.gallery.title': 'Yuborilgan rasmlar',
+  'jb.gallery.allSteps': 'Hammasi',
+  'jb.gallery.filterAria': "Bosqich bo'yicha filtr",
   'jb.gallery.total': 'Jami {total} ta',
   'jb.gallery.loadError': "Fotolarni yuklab bo'lmadi",
   'jb.gallery.empty': 'Bu ish uchun foto dalillar mavjud emas.',

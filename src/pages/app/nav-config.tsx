@@ -7,6 +7,7 @@ import {
   Home,
   Library,
   ListChecks,
+  PlusCircle,
   ShieldAlert,
   Tag,
   UserPlus,
@@ -25,6 +26,8 @@ export interface NavItem {
   /** null = always visible (Home). Otherwise gated by this permission (UX only). */
   permission: Permission | null;
   end?: boolean;
+  /** The main action ("Yangi ish ochish"): drawn as a filled button, first in the menu. */
+  highlight?: boolean;
 }
 
 export interface NavGroup {
@@ -42,7 +45,13 @@ export interface NavGroup {
  * navigation switches language with the rest of the UI.
  */
 export const NAV_GROUPS: NavGroup[] = [
-  { labelKey: null, items: [{ to: '/app', labelKey: 'nav.home', icon: Home, permission: null, end: true }] },
+  {
+    labelKey: null,
+    items: [
+      { to: '/app/jobs/new', labelKey: 'nav.newJob', icon: PlusCircle, permission: 'jobs.create', highlight: true },
+      { to: '/app', labelKey: 'nav.home', icon: Home, permission: null, end: true },
+    ],
+  },
   {
     labelKey: 'nav.group.work',
     items: [

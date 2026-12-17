@@ -16,6 +16,8 @@ vi.mock('../../api/jobs.api', () => ({
   fetchJobChecklist: vi.fn(),
   completeStep: vi.fn(),
   uploadStepPhoto: vi.fn(),
+  editStep: vi.fn(),
+  removeStepPhoto: vi.fn(),
   stepPhotoUrl: () => '/x.png',
 }));
 vi.mock('../../api/templates.api', () => ({ fetchAssignableTemplates: vi.fn() }));
@@ -172,4 +174,44 @@ test('another MASTER does get the decision buttons', async () => {
   renderWithProviders(<I18nProvider><ChecklistSection job={job} /></I18nProvider>);
 
   expect(await screen.findByRole('button', { name: 'STOPni tasdiqlash' })).toBeInTheDocument();
+});
+
+test('a done step offers "Tahrirlash"; reopened, its previous answers are prefilled and photos can be replaced', async () => {
+  const done = checklist([true, true]);
+  const answered = measurements.map((m) =>
+    m.id === 1 ? { ...m, submittedValue: 6 } : m.id === 2 ? { ...m, submittedText: 'P0300' } : m.id === 3 ? { ...m, submittedValue: 0 } : { ...m, submittedText: 'Asosiy' },
+  );
+  done.steps[0] = {
+    ...done.steps[0],
+    status: 'COMPLETED',
+    isCurrent: false,
+    measurements: answered,
+    completedByName: 'Test Usta',
+    completedAt: '2026-12-17T10:00:00Z',
+    photos: [
+      { id: 7, attempt: 1, slotId: 101, originalName: 'p01.png', mimeType: 'image/png', sizeBytes: 1, uploadedByName: 'U', createdAt: '' },
+      { id: 8, attempt: 1, slotId: 102, originalName: 'p02.png', mimeType: 'image/png', sizeBytes: 1, uploadedByName: 'U', createdAt: '' },
+    ],
+  };
+  done.currentStepId = null;
+  const editing = structuredClone(done);
+  editing.steps[0] = { ...editing.steps[0], status: 'PENDING', isCurrent: true };
+  editing.currentStepId = 50;
+
+  fetchJobChecklist.mockResolvedValueOnce(done).mockResolvedValue(editing);
+  (jobsApi.editStep as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(editing);
+  renderWithProviders(<I18nProvider><ChecklistSection job={job} /></I18nProvider>);
+
+  await userEvent.click(await screen.findByRole('button', { name: 'Tahrirlash' }));
+  await userEvent.click(await screen.findByRole('button', { name: 'Tahrirlashni boshlash' }));
+  await waitFor(() => expect(jobsApi.editStep).toHaveBeenCalledWith(9, 50));
+
+  expect(await screen.findByLabelText(/Kompressiya farqi/)).toHaveValue('6');
+  expect(screen.getByLabelText(/Mavjud xato kodlari/)).toHaveValue('P0300');
+  expect(screen.getByLabelText(/Tosol konturi/)).toHaveValue('Asosiy');
+  expect(screen.getAllByRole('button', { name: /Almashtirish/ })).toHaveLength(2);
+
+  (jobsApi.removeStepPhoto as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(undefined);
+  await userEvent.click(screen.getByRole('button', { name: /Rasmni o'chirish: P02/ }));
+  await waitFor(() => expect(jobsApi.removeStepPhoto).toHaveBeenCalledWith(9, 50, 8));
 });

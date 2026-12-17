@@ -225,6 +225,17 @@ export async function fetchQualityTimeline(jobId: number): Promise<AuditTimeline
   return data.timeline;
 }
 
+/** Reopen a done step for editing (job IN_PROGRESS; same attempt, values/photos stay). */
+export async function editStep(jobId: number, stepId: number): Promise<JobChecklist> {
+  const { data } = await api.post(`/jobs/${jobId}/checklist/steps/${stepId}/edit`);
+  return data.checklist;
+}
+
+/** Remove a photo of a step still being worked on; the stored file is deleted. */
+export async function removeStepPhoto(jobId: number, stepId: number, photoId: number): Promise<void> {
+  await api.delete(`/jobs/${jobId}/checklist/steps/${stepId}/photos/${photoId}`);
+}
+
 export async function redoStep(jobId: number, stepId: number): Promise<JobChecklist> {
   const { data } = await api.post(`/jobs/${jobId}/checklist/steps/${stepId}/redo`);
   return data.checklist;
