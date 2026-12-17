@@ -963,11 +963,11 @@ function StopDecisionPanel({ job, step, onDecided }: { job: Job; step: JobStep; 
         {step.stopApproval?.submittedAt ? ` · ${fmtDt(step.stopApproval.submittedAt)}` : ''}
       </p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <Button size="lg" onClick={() => setApproveOpen(true)} className="flex-1">
+        <Button size="lg" onClick={() => setApproveOpen(true)} className="w-full sm:w-auto sm:flex-1">
           <ShieldCheck className="size-5" />
           {t('jb.stop.approveButton')}
         </Button>
-        <Button size="lg" variant="danger-outline" onClick={() => setRejectOpen(true)} className="flex-1">
+        <Button size="lg" variant="danger-outline" onClick={() => setRejectOpen(true)} className="w-full sm:w-auto sm:flex-1">
           <X className="size-5" strokeWidth={3} />
           {t('jb.stop.rejectButton')}
         </Button>
