@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { useFieldArray, useForm } from 'react-hook-form';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { OctagonAlert, Plus, Trash2 } from 'lucide-react';
+import { Camera, OctagonAlert, Plus, Trash2 } from 'lucide-react';
 import { Modal } from '../../../components/ui/Modal';
 import { Input } from '../../../components/ui/Input';
 import { Checkbox } from '../../../components/ui/Checkbox';
+import { Select } from '../../../components/ui/Select';
 import { Button } from '../../../components/ui/Button';
 import { Alert } from '../../../components/ui/Alert';
 import * as templatesApi from '../../../api/templates.api';
@@ -13,16 +14,50 @@ import { getApiError } from '../../../api/client';
 import { useT } from '../../../i18n/i18n';
 import { localizeApiError } from '../../../i18n/api-errors';
 import { fieldError } from '../../../i18n/form';
-import type { TemplateStep } from '../../../types/entities';
+import type { LimitMode, MeasurementKind, TemplateStep } from '../../../types/entities';
+
+const KINDS: MeasurementKind[] = ['NUMBER', 'BOOLEAN', 'SELECT', 'TEXT'];
 
 interface MeasurementForm {
   name: string;
+  kind: MeasurementKind;
   unit: string;
   minValue: string;
   maxValue: string;
   expectedValue: string;
+  /** BOOLEAN: '' (any) | '1' | '0' */
+  expectedBool: string;
+  /** SELECT: one option per line */
+  options: string;
+  expectedText: string;
+  limitMode: LimitMode;
   required: boolean;
 }
+
+interface PhotoSlotForm {
+  code: string;
+  label: string;
+}
+
+const EMPTY_MEASUREMENT: MeasurementForm = {
+  name: '',
+  kind: 'NUMBER',
+  unit: '',
+  minValue: '',
+  maxValue: '',
+  expectedValue: '',
+  expectedBool: '',
+  options: '',
+  expectedText: '',
+  limitMode: 'HARD',
+  required: true,
+};
+
+const splitOptions = (s: string): string[] =>
+  s
+    .split('\n')
+    .map((o) => o.trim())
+    .filter((o) => o !== '');
 
 interface FormValues {
   name: string;
@@ -32,6 +67,7 @@ interface FormValues {
   riskWeight: string;
   requiredPhotos: string;
   measurements: MeasurementForm[];
+  photoSlots: PhotoSlotForm[];
 }
 
 const num = (s: string): number | null => (s.trim() === '' ? null : Number(s));
@@ -69,12 +105,18 @@ export function StepFormModal({
           requiredPhotos: String(editStep.requiredPhotos),
           measurements: editStep.measurements.map((m) => ({
             name: m.name,
+            kind: m.kind ?? 'NUMBER',
             unit: m.unit,
             minValue: m.minValue != null ? String(m.minValue) : '',
             maxValue: m.maxValue != null ? String(m.maxValue) : '',
-            expectedValue: m.expectedValue != null ? String(m.expectedValue) : '',
+            expectedValue: m.kind === 'BOOLEAN' || m.expectedValue == null ? '' : String(m.expectedValue),
+            expectedBool: m.kind === 'BOOLEAN' && m.expectedValue != null ? String(m.expectedValue) : '',
+            options: (m.options ?? []).join('\n'),
+            expectedText: m.expectedText ?? '',
+            limitMode: m.limitMode ?? 'HARD',
             required: m.required,
           })),
+          photoSlots: (editStep.photoSlots ?? []).map((p) => ({ code: p.code, label: p.label })),
         }
       : {
           name: '',
@@ -84,10 +126,14 @@ export function StepFormModal({
           riskWeight: '0',
           requiredPhotos: '0',
           measurements: [],
+          photoSlots: [],
         },
   });
 
   const { fields, append, remove } = useFieldArray({ control, name: 'measurements' });
+  const slots = useFieldArray({ control, name: 'photoSlots' });
+  const watchedMeasurements = useWatch({ control, name: 'measurements' });
+  const slotCount = useWatch({ control, name: 'photoSlots' })?.length ?? 0;
 
   const mutation = useMutation({
     mutationFn: (v: FormValues) => {
@@ -98,14 +144,27 @@ export function StepFormModal({
         isStop: v.isStop,
         riskWeight: Number(v.riskWeight || 0),
         requiredPhotos: Number(v.requiredPhotos || 0),
-        measurements: v.measurements.map((m) => ({
-          name: m.name.trim(),
-          unit: m.unit.trim(),
-          minValue: num(m.minValue),
-          maxValue: num(m.maxValue),
-          expectedValue: num(m.expectedValue),
-          required: m.required,
-        })),
+        measurements: v.measurements.map((m) => {
+          const base = { name: m.name.trim(), kind: m.kind, required: m.required };
+          switch (m.kind) {
+            case 'BOOLEAN':
+              return { ...base, expectedValue: m.expectedBool === '' ? null : Number(m.expectedBool), limitMode: m.limitMode };
+            case 'SELECT':
+              return { ...base, options: splitOptions(m.options), expectedText: m.expectedText || null, limitMode: m.limitMode };
+            case 'TEXT':
+              return base;
+            default:
+              return {
+                ...base,
+                unit: m.unit.trim(),
+                minValue: num(m.minValue),
+                maxValue: num(m.maxValue),
+                expectedValue: num(m.expectedValue),
+                limitMode: m.limitMode,
+              };
+          }
+        }),
+        photoSlots: v.photoSlots.map((p) => ({ code: p.code.trim(), label: p.label.trim() })),
       };
       return isEdit && editStep
         ? templatesApi.updateStep(templateId, versionId, editStep.id, input)
@@ -152,6 +211,8 @@ export function StepFormModal({
           <Input
             label={t('tpl.step.requiredPhotosLabel')}
             inputMode="numeric"
+            disabled={slotCount > 0}
+            {...(slotCount > 0 ? { value: String(slotCount), title: t('tpl.step.requiredPhotosBySlots', { count: slotCount }) } : {})}
             error={fieldError(errors.requiredPhotos?.message, t)}
             {...register('requiredPhotos', {
               validate: (v) => {
@@ -174,7 +235,7 @@ export function StepFormModal({
               type="button"
               variant="secondary"
               size="md"
-              onClick={() => append({ name: '', unit: '', minValue: '', maxValue: '', expectedValue: '', required: true })}
+              onClick={() => append({ ...EMPTY_MEASUREMENT })}
             >
               <Plus className="size-4" />
               {t('tpl.step.addMeasurement')}
@@ -182,7 +243,10 @@ export function StepFormModal({
           </div>
 
           <div className="mt-2 space-y-3">
-            {fields.map((field, i) => (
+            {fields.map((field, i) => {
+              const kind = watchedMeasurements?.[i]?.kind ?? 'NUMBER';
+              const options = splitOptions(watchedMeasurements?.[i]?.options ?? '');
+              return (
               <div key={field.id} className="rounded-2xl border border-[var(--border-1)] bg-[var(--surface-2)] p-3">
                 <div className="grid grid-cols-2 gap-3">
                   <Input
@@ -191,24 +255,124 @@ export function StepFormModal({
                     error={fieldError(errors.measurements?.[i]?.name?.message, t)}
                     {...register(`measurements.${i}.name`, { required: 'tpl.valid.measureNameRequired', minLength: { value: 2, message: 'tpl.valid.min2chars' } })}
                   />
-                  <Input
-                    label={t('tpl.step.unitLabel')}
-                    placeholder={t('tpl.step.unitPlaceholder')}
-                    error={fieldError(errors.measurements?.[i]?.unit?.message, t)}
-                    {...register(`measurements.${i}.unit`, { required: 'tpl.valid.unitRequired' })}
-                  />
+                  <Select label={t('tpl.step.kindLabel')} {...register(`measurements.${i}.kind`)}>
+                    {KINDS.map((k) => (
+                      <option key={k} value={k}>
+                        {t(`tpl.kind.${k}`)}
+                      </option>
+                    ))}
+                  </Select>
                 </div>
-                <div className="mt-3 grid grid-cols-3 gap-3">
-                  <Input label={t('tpl.step.minLabel')} inputMode="decimal" placeholder="0.9" {...register(`measurements.${i}.minValue`)} />
-                  <Input label={t('tpl.step.maxLabel')} inputMode="decimal" placeholder="1.4" {...register(`measurements.${i}.maxValue`)} />
-                  <Input label={t('tpl.step.expectedLabel')} inputMode="decimal" placeholder="1.2" {...register(`measurements.${i}.expectedValue`)} />
-                </div>
+                {kind === 'NUMBER' && (
+                  <>
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      <Input
+                        label={t('tpl.step.unitLabel')}
+                        placeholder={t('tpl.step.unitPlaceholder')}
+                        error={fieldError(errors.measurements?.[i]?.unit?.message, t)}
+                        {...register(`measurements.${i}.unit`, {
+                          validate: (v, all) => all.measurements[i]?.kind !== 'NUMBER' || v.trim() !== '' || 'tpl.valid.unitRequired',
+                        })}
+                      />
+                      <Input label={t('tpl.step.expectedLabel')} inputMode="decimal" placeholder="1.2" {...register(`measurements.${i}.expectedValue`)} />
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-3">
+                      <Input label={t('tpl.step.minLabel')} inputMode="decimal" placeholder="0.9" {...register(`measurements.${i}.minValue`)} />
+                      <Input label={t('tpl.step.maxLabel')} inputMode="decimal" placeholder="1.4" {...register(`measurements.${i}.maxValue`)} />
+                    </div>
+                  </>
+                )}
+                {kind === 'BOOLEAN' && (
+                  <div className="mt-3">
+                    <Select label={t('tpl.step.expectedLabel')} {...register(`measurements.${i}.expectedBool`)}>
+                      <option value="">{t('tpl.step.expectedAny')}</option>
+                      <option value="1">{t('tpl.step.expectedYes')}</option>
+                      <option value="0">{t('tpl.step.expectedNo')}</option>
+                    </Select>
+                  </div>
+                )}
+                {kind === 'SELECT' && (
+                  <div className="mt-3 grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="mb-1.5 block text-[13px] font-medium text-[var(--text-2)]" htmlFor={`opts-${field.id}`}>
+                        {t('tpl.step.optionsLabel')}
+                      </label>
+                      <textarea
+                        id={`opts-${field.id}`}
+                        rows={4}
+                        className="w-full rounded-xl border border-[var(--field-border)] bg-[var(--field-bg)] px-3.5 py-2.5 text-[15px] text-[var(--text-1)] focus:border-brand-500/70 focus:outline-none focus:ring-2 focus:ring-brand-500/25"
+                        {...register(`measurements.${i}.options`, {
+                          validate: (v, all) =>
+                            all.measurements[i]?.kind !== 'SELECT' || new Set(splitOptions(v)).size >= 2 || 'tpl.valid.optionsMin2',
+                        })}
+                      />
+                      {errors.measurements?.[i]?.options?.message && (
+                        <p className="mt-1.5 text-[13px] text-brand-400">{fieldError(errors.measurements[i]?.options?.message, t)}</p>
+                      )}
+                    </div>
+                    <Select label={t('tpl.step.expectedOptionLabel')} {...register(`measurements.${i}.expectedText`)}>
+                      <option value="">{t('tpl.step.expectedAny')}</option>
+                      {options.map((o) => (
+                        <option key={o} value={o}>
+                          {o}
+                        </option>
+                      ))}
+                    </Select>
+                  </div>
+                )}
+                {kind !== 'TEXT' && (
+                  <div className="mt-3">
+                    <Select label={t('tpl.step.limitModeLabel')} {...register(`measurements.${i}.limitMode`)}>
+                      <option value="HARD">{t('tpl.limit.HARD')}</option>
+                      <option value="NOTE">{t('tpl.limit.NOTE')}</option>
+                    </Select>
+                  </div>
+                )}
                 <div className="mt-3 flex items-center justify-between">
                   <Checkbox label={t('tpl.field.required')} {...register(`measurements.${i}.required`)} />
                   <Button type="button" variant="ghost" size="md" onClick={() => remove(i)} aria-label={t('tpl.step.removeMeasurement')}>
                     <Trash2 className="size-4 text-brand-500" />
                   </Button>
                 </div>
+              </div>
+              );
+            })}
+          </div>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between">
+            <p className="text-[13px] font-medium text-[var(--text-2)]">{t('tpl.step.photoSlotsHeading')}</p>
+            <Button
+              type="button"
+              variant="secondary"
+              size="md"
+              onClick={() => slots.append({ code: `P${String(slots.fields.length + 1).padStart(2, '0')}`, label: '' })}
+            >
+              <Camera className="size-4" />
+              {t('tpl.step.addPhotoSlot')}
+            </Button>
+          </div>
+          <div className="mt-2 space-y-2">
+            {slots.fields.map((field, i) => (
+              <div key={field.id} className="grid grid-cols-[6rem_1fr_auto] items-end gap-3">
+                <Input
+                  label={t('tpl.step.slotCodeLabel')}
+                  error={fieldError(errors.photoSlots?.[i]?.code?.message, t)}
+                  {...register(`photoSlots.${i}.code`, { required: 'tpl.valid.slotCodeRequired', maxLength: { value: 20, message: 'tpl.valid.invalidValue' } })}
+                />
+                <Input
+                  label={t('tpl.step.slotLabelLabel')}
+                  placeholder={t('tpl.step.slotLabelPlaceholder')}
+                  error={fieldError(errors.photoSlots?.[i]?.label?.message, t)}
+                  {...register(`photoSlots.${i}.label`, {
+                    required: 'tpl.valid.slotLabelRequired',
+                    minLength: { value: 2, message: 'tpl.valid.min2chars' },
+                  })}
+                />
+                <Button type="button" variant="ghost" size="md" onClick={() => slots.remove(i)} aria-label={t('tpl.step.removePhotoSlot')}>
+                  <Trash2 className="size-4 text-brand-500" />
+                </Button>
               </div>
             ))}
           </div>

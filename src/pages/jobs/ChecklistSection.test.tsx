@@ -1,0 +1,134 @@
+import { test, expect, vi, beforeEach } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderWithProviders } from '../../test/utils';
+import { I18nProvider } from '../../i18n/i18n';
+import type { Job, JobChecklist, JobStep, JobStepMeasurement } from '../../types/entities';
+
+vi.mock('../../features/auth/auth-context', () => ({
+  useAuth: () => ({ user: { permissions: ['jobs.view', 'checklist.execute'] } }),
+}));
+
+vi.mock('../../api/jobs.api', () => ({
+  fetchJobChecklist: vi.fn(),
+  completeStep: vi.fn(),
+  uploadStepPhoto: vi.fn(),
+  stepPhotoUrl: () => '/x.png',
+}));
+vi.mock('../../api/templates.api', () => ({ fetchAssignableTemplates: vi.fn() }));
+import * as jobsApi from '../../api/jobs.api';
+import { ChecklistSection } from './ChecklistSection';
+
+const fetchJobChecklist = jobsApi.fetchJobChecklist as unknown as ReturnType<typeof vi.fn>;
+const completeStep = jobsApi.completeStep as unknown as ReturnType<typeof vi.fn>;
+const uploadStepPhoto = jobsApi.uploadStepPhoto as unknown as ReturnType<typeof vi.fn>;
+
+const job = { id: 9, status: 'IN_PROGRESS', cycle: 1 } as unknown as Job;
+
+const base = {
+  unit: '',
+  minValue: null,
+  maxValue: null,
+  expectedValue: null,
+  options: null,
+  expectedText: null,
+  limitMode: 'HARD' as const,
+  required: true,
+  submittedValue: null,
+  submittedText: null,
+  isWithinRange: null,
+};
+const measurements: JobStepMeasurement[] = [
+  { ...base, id: 1, name: 'Kompressiya farqi', kind: 'NUMBER', unit: '%', minValue: 0, maxValue: 10, limitMode: 'NOTE' },
+  { ...base, id: 2, name: 'Mavjud xato kodlari', kind: 'TEXT' },
+  { ...base, id: 3, name: 'Lyuft bormi?', kind: 'BOOLEAN', expectedValue: 0 },
+  { ...base, id: 4, name: 'Tosol konturi', kind: 'SELECT', options: ['Asosiy', 'Pechka'], expectedText: 'Asosiy' },
+];
+
+function checklist(covered: [boolean, boolean]): JobChecklist {
+  const step: JobStep = {
+    id: 50,
+    templateStepId: 7,
+    sortOrder: 1,
+    name: 'Qabul va diagnostika',
+    description: null,
+    requirements: 'Kompressiya farqi 10% dan oshmasligi shart\nXatolar yozib qo\'yiladi',
+    isStop: false,
+    riskWeight: 0,
+    requiredPhotos: 2,
+    measurements,
+    status: 'PENDING',
+    note: null,
+    completedByName: null,
+    completedAt: null,
+    isCurrent: true,
+    stopApproval: null,
+    currentAttempt: 1,
+    photos: [],
+    photoSlots: [
+      { id: 101, code: 'P01', label: 'Avto + davlat raqami', covered: covered[0] },
+      { id: 102, code: 'P02', label: 'Odometr', covered: covered[1] },
+    ],
+    photoProgress: { have: covered.filter(Boolean).length, need: 2 },
+  };
+  return {
+    id: 1,
+    templateName: 'GBU',
+    version: 1,
+    assignedAt: '2026-12-17T08:00:00Z',
+    completedAt: null,
+    progress: { completed: 0, total: 1 },
+    currentStepId: 50,
+    steps: [step],
+  };
+}
+
+beforeEach(() => {
+  fetchJobChecklist.mockReset();
+  completeStep.mockReset();
+  uploadStepPhoto.mockReset();
+});
+
+test('each named photo slot has its own upload button that sends its slotId', async () => {
+  fetchJobChecklist.mockResolvedValue(checklist([true, false]));
+  uploadStepPhoto.mockResolvedValue(undefined);
+  const { container } = renderWithProviders(<I18nProvider><ChecklistSection job={job} /></I18nProvider>);
+
+  expect(await screen.findByText('Majburiy fotolar: 1/2')).toBeInTheDocument();
+  expect(screen.getByText(/Odometr/)).toBeInTheDocument();
+
+  await userEvent.click(screen.getByRole('button', { name: /P02 Odometr/ }));
+  const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+  await userEvent.upload(input, new File(['x'], 'odo.png', { type: 'image/png' }));
+  await waitFor(() => expect(uploadStepPhoto).toHaveBeenCalledWith(9, 50, expect.any(File), 102));
+});
+
+test('answers are sent per kind, and a NOTE deviation demands a note before submit', async () => {
+  fetchJobChecklist.mockResolvedValue(checklist([true, true]));
+  completeStep.mockResolvedValue(checklist([true, true]));
+  renderWithProviders(<I18nProvider><ChecklistSection job={job} /></I18nProvider>);
+
+  const submit = await screen.findByRole('button', { name: /bajarildi/i });
+  await userEvent.type(screen.getByLabelText(/Kompressiya farqi/), '14');
+  await userEvent.type(screen.getByLabelText(/Mavjud xato kodlari/), 'P0300');
+  await userEvent.selectOptions(screen.getByLabelText(/Lyuft bormi/), '0');
+  await userEvent.selectOptions(screen.getByLabelText(/Tosol konturi/), 'Asosiy');
+
+  expect(screen.getByText(/«Kompressiya farqi» chegaradan tashqarida/)).toBeInTheDocument();
+  expect(submit).toBeDisabled();
+
+  await userEvent.type(screen.getByLabelText(/Izoh \(majburiy/), '3-silindr eski');
+  expect(submit).toBeEnabled();
+  await userEvent.click(submit);
+
+  await waitFor(() => expect(completeStep).toHaveBeenCalled());
+  expect(completeStep.mock.calls[0][2]).toEqual({
+    note: '3-silindr eski',
+    measurements: [
+      { measurementId: 1, value: 14 },
+      { measurementId: 2, valueText: 'P0300' },
+      { measurementId: 3, value: 0 },
+      { measurementId: 4, valueText: 'Asosiy' },
+    ],
+  });
+});

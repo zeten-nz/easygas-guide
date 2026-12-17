@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useRef } from 'react';
@@ -30,7 +30,8 @@ import { getApiError, getUploadError } from '../../api/client';
 import { useT, useDateTime } from '../../i18n/i18n';
 import { localizeApiError } from '../../i18n/api-errors';
 import { can } from '../../lib/permissions';
-import type { Job, JobStep } from '../../types/entities';
+import type { Job, JobStep, JobStepMeasurement } from '../../types/entities';
+import { measurementRule } from '../../lib/measurement-format';
 import { cn } from '../../lib/utils';
 
 export function ChecklistSection({ job }: { job: Job }) {
@@ -199,15 +200,50 @@ interface MeasurementFormValues {
   values: Record<string, string>;
 }
 
+/** Client-side preview of the server rule: true when a NOTE-mode answer is outside its rule. */
+function isNoteDeviation(m: JobStepMeasurement, raw: string | undefined): boolean {
+  const v = (raw ?? '').trim();
+  if (m.limitMode !== 'NOTE' || v === '') return false;
+  switch (m.kind) {
+    case 'BOOLEAN':
+      return m.expectedValue != null && Number(v) !== m.expectedValue;
+    case 'SELECT':
+      return m.expectedText != null && v !== m.expectedText;
+    case 'TEXT':
+      return false;
+    default: {
+      const n = Number(v);
+      if (!Number.isFinite(n)) return false;
+      return (m.minValue != null && n < m.minValue) || (m.maxValue != null && n > m.maxValue);
+    }
+  }
+}
+
+function toAnswer(m: JobStepMeasurement, raw: string): { measurementId: number; value?: number; valueText?: string } {
+  return m.kind === 'SELECT' || m.kind === 'TEXT'
+    ? { measurementId: m.id, valueText: raw.trim() }
+    : { measurementId: m.id, value: Number(raw) };
+}
+
+function submittedDisplay(m: JobStepMeasurement, t: ReturnType<typeof useT>): string {
+  if (m.kind === 'SELECT' || m.kind === 'TEXT') return m.submittedText ?? '';
+  if (m.kind === 'BOOLEAN') return m.submittedValue === 1 ? t('tpl.step.expectedYes') : t('tpl.step.expectedNo');
+  return `${m.submittedValue} ${m.unit}`;
+}
+
 function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interactive: boolean }) {
   const t = useT();
   const fmtDt = useDateTime();
   const queryClient = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
 
-  const { register, handleSubmit } = useForm<MeasurementFormValues>({
+  const { register, handleSubmit, control } = useForm<MeasurementFormValues>({
     defaultValues: { note: '', values: {} },
   });
+  const watchedValues = useWatch({ control, name: 'values' });
+  const deviations = step.measurements.filter((m) => isNoteDeviation(m, watchedValues?.[String(m.id)]));
+  const noteText = useWatch({ control, name: 'note' }) ?? '';
+  const noteMissing = deviations.length > 0 && noteText.trim() === '';
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['jobs'] });
@@ -219,7 +255,7 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
         note: v.note.trim() || null,
         measurements: step.measurements
           .filter((m) => (v.values[String(m.id)] ?? '').trim() !== '')
-          .map((m) => ({ measurementId: m.id, value: Number(v.values[String(m.id)]) })),
+          .map((m) => toAnswer(m, v.values[String(m.id)] ?? '')),
       }),
     onSuccess: () => {
       toast.success(
@@ -315,23 +351,24 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
 
           {step.description && <p className="mt-0.5 text-sm text-[var(--text-2)]">{step.description}</p>}
           {step.requirements && step.isCurrent && step.status === 'PENDING' && (
-            <p className="mt-1 text-sm text-[var(--text-2)]">{t('jb.step.requirements', { req: step.requirements })}</p>
+            <p className="mt-1 whitespace-pre-line text-sm text-[var(--text-2)]">{t('jb.step.requirements', { req: step.requirements })}</p>
           )}
 
           {/* Submitted result (kept for waiting/approved/rejected/completed) */}
           {hasResult && (
             <div className="mt-2 space-y-1 text-sm text-[var(--text-2)]">
               {step.measurements
-                .filter((m) => m.submittedValue !== null)
+                .filter((m) => m.submittedValue !== null || m.submittedText != null)
                 .map((m) => (
-                  <p key={m.id} className="flex items-center gap-1.5">
+                  <p key={m.id} className="flex flex-wrap items-center gap-1.5">
                     <Ruler className="size-3.5" />
-                    {m.name}: <b className="text-[var(--text-1)]">{m.submittedValue} {m.unit}</b>
-                    {m.minValue != null || m.maxValue != null ? (
-                      <span className="text-xs">
-                        {t('jb.step.normParen', { min: m.minValue ?? '−∞', max: m.maxValue ?? '+∞', unit: m.unit })}
+                    {m.name}: <b className="text-[var(--text-1)]">{submittedDisplay(m, t)}</b>
+                    {m.kind !== 'TEXT' && <span className="text-xs">({measurementRule(m, t)})</span>}
+                    {m.isWithinRange === false && (
+                      <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-xs font-bold text-amber-700">
+                        {t('jb.step.outOfRange')}
                       </span>
-                    ) : null}
+                    )}
                   </p>
                 ))}
               {step.note && <p>{t('jb.step.noteLine', { note: step.note })}</p>}
@@ -366,22 +403,54 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
 
               {step.photoProgress.need > 0 && <PhotoUploader job={job} step={step} onUploaded={invalidate} />}
 
-              {step.measurements.map((m) => (
-                <Input
-                  key={m.id}
-                  label={`${m.name}${m.required ? '' : ` ${t('jb.optionalSuffix')}`} — ${
-                    m.minValue != null || m.maxValue != null
-                      ? t('jb.step.normRange', { min: m.minValue ?? '−∞', max: m.maxValue ?? '+∞', unit: m.unit })
-                      : m.unit
-                  }`}
-                  inputMode="decimal"
-                  placeholder={m.expectedValue != null ? String(m.expectedValue) : '0.0'}
-                  rightSlot={<span className="text-sm font-semibold text-[var(--text-2)]">{m.unit}</span>}
-                  {...register(`values.${m.id}`)}
-                />
-              ))}
+              {step.measurements.map((m) => {
+                const label = `${m.name}${m.required ? '' : ` ${t('jb.optionalSuffix')}`}`;
+                if (m.kind === 'BOOLEAN' || m.kind === 'SELECT') {
+                  const opts =
+                    m.kind === 'BOOLEAN'
+                      ? [
+                          { value: '1', label: t('tpl.step.expectedYes') },
+                          { value: '0', label: t('tpl.step.expectedNo') },
+                        ]
+                      : (m.options ?? []).map((o) => ({ value: o, label: o }));
+                  const rule = m.kind === 'SELECT' && !m.expectedText ? '' : ` — ${measurementRule(m, t)}`;
+                  return (
+                    <Select key={m.id} label={`${label}${rule}`} defaultValue="" {...register(`values.${m.id}`)}>
+                      <option value="">{t('jb.step.choose')}</option>
+                      {opts.map((o) => (
+                        <option key={o.value} value={o.value}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </Select>
+                  );
+                }
+                if (m.kind === 'TEXT') {
+                  return (
+                    <Input key={m.id} label={label} placeholder={t('jb.step.textPlaceholder')} maxLength={500} {...register(`values.${m.id}`)} />
+                  );
+                }
+                return (
+                  <Input
+                    key={m.id}
+                    label={`${label} — ${measurementRule(m, t)}`}
+                    inputMode="decimal"
+                    placeholder={m.expectedValue != null ? String(m.expectedValue) : '0.0'}
+                    rightSlot={<span className="text-sm font-semibold text-[var(--text-2)]">{m.unit}</span>}
+                    {...register(`values.${m.id}`)}
+                  />
+                );
+              })}
 
-              <Input label={t('jb.noteOptional')} placeholder={t('jb.step.notePlaceholder')} {...register('note')} />
+              {deviations.length > 0 && (
+                <Alert tone="error">{t('jb.step.deviationWarn', { names: deviations.map((m) => m.name).join(', ') })}</Alert>
+              )}
+
+              <Input
+                label={deviations.length > 0 ? t('jb.noteRequired') : t('jb.noteOptional')}
+                placeholder={t('jb.step.notePlaceholder')}
+                {...register('note')}
+              />
 
               {step.photoProgress.need > 0 && step.photoProgress.have < step.photoProgress.need && (
                 <Alert tone="info">
@@ -397,7 +466,7 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
                 type="submit"
                 size="lg"
                 loading={completeMutation.isPending}
-                disabled={step.photoProgress.need > 0 && step.photoProgress.have < step.photoProgress.need}
+                disabled={(step.photoProgress.need > 0 && step.photoProgress.have < step.photoProgress.need) || noteMissing}
                 className="w-full"
               >
                 {step.isStop ? <OctagonAlert className="size-5" /> : <Check className="size-5" strokeWidth={3} />}
@@ -442,6 +511,11 @@ function PhotoGallery({ job, step }: { job: Job; step: JobStep }) {
                     loading="lazy"
                     className="size-20 object-cover transition-transform group-hover:scale-105"
                   />
+                  {p.slotId != null && (
+                    <span className="absolute left-1 top-1 rounded bg-black/60 px-1 text-[10px] font-bold text-white">
+                      {(step.photoSlots ?? []).find((s) => s.id === p.slotId)?.code}
+                    </span>
+                  )}
                 </a>
               ))}
           </div>
@@ -456,8 +530,10 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
   const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
 
+  const slots = step.photoSlots ?? [];
+  const [pendingSlot, setPendingSlot] = useState<number | null>(null);
   const uploadMutation = useMutation({
-    mutationFn: (file: File) => jobsApi.uploadStepPhoto(job.id, step.id, file),
+    mutationFn: ({ file, slotId }: { file: File; slotId: number | null }) => jobsApi.uploadStepPhoto(job.id, step.id, file, slotId),
     onSuccess: () => {
       // Success only after the server confirms READY (201) — a stored, verified object.
       toast.success(t('jb.upload.successToast'));
@@ -471,6 +547,62 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
 
   const enough = step.photoProgress.have >= step.photoProgress.need;
 
+  const fileInput = (
+    <input
+      ref={inputRef}
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      capture="environment"
+      className="hidden"
+      onChange={(e) => {
+        const file = e.target.files?.[0];
+        if (file) uploadMutation.mutate({ file, slotId: pendingSlot });
+        e.target.value = '';
+      }}
+    />
+  );
+
+  if (slots.length > 0) {
+    return (
+      <div className="rounded-2xl border border-[var(--border-1)] bg-[var(--surface-2)] p-3.5">
+        <p className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--text-1)]">
+          <Camera className="size-4.5" />
+          {t('jb.upload.slotsNeeded', { have: step.photoProgress.have, need: step.photoProgress.need })}
+          {enough && <Check className="size-4 text-emerald-600" strokeWidth={3} />}
+        </p>
+        <ul className="mt-2 space-y-2">
+          {slots.map((slot) => (
+            <li key={slot.id} className="flex items-center justify-between gap-3">
+              <span className="min-w-0 text-sm text-[var(--text-1)]">
+                <b>{slot.code}</b> {slot.label}{' '}
+                <span className={cn('text-xs font-bold', slot.covered ? 'text-emerald-700' : 'text-amber-700')}>
+                  · {slot.covered ? t('jb.upload.slotDone') : t('jb.upload.slotMissing')}
+                </span>
+              </span>
+              <Button
+                type="button"
+                variant={slot.covered ? 'ghost' : 'secondary'}
+                size="md"
+                aria-label={`${t('jb.upload.button')}: ${slot.code} ${slot.label}`}
+                loading={uploadMutation.isPending && pendingSlot === slot.id}
+                disabled={uploadMutation.isPending}
+                onClick={() => {
+                  setPendingSlot(slot.id);
+                  inputRef.current?.click();
+                }}
+              >
+                {slot.covered ? <Check className="size-4" strokeWidth={3} /> : <Camera className="size-4" />}
+                {t('jb.upload.button')}
+              </Button>
+            </li>
+          ))}
+        </ul>
+        {fileInput}
+        <p className="mt-1.5 text-xs text-[var(--text-2)]">{t('jb.upload.hint')}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-2xl border border-[var(--border-1)] bg-[var(--surface-2)] p-3.5">
       <div className="flex items-center justify-between gap-3">
@@ -482,25 +614,17 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
         <Button
           type="button"
           variant="secondary"
-          onClick={() => inputRef.current?.click()}
+          onClick={() => {
+            setPendingSlot(null);
+            inputRef.current?.click();
+          }}
           loading={uploadMutation.isPending}
         >
           <Camera className="size-4" />
           {t('jb.upload.button')}
         </Button>
       </div>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        capture="environment"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) uploadMutation.mutate(file);
-          e.target.value = '';
-        }}
-      />
+      {fileInput}
       <p className="mt-1.5 text-xs text-[var(--text-2)]">{t('jb.upload.hint')}</p>
     </div>
   );
