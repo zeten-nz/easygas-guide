@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { KeyRound, Lock, LockOpen, MoreHorizontal, Pencil, Plus, Search, UserRound, Users } from 'lucide-react';
+import { ChevronRight, KeyRound, Lock, LockOpen, MoreHorizontal, Pencil, Plus, Search, UserRound, Users } from 'lucide-react';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Select } from '../../components/ui/Select';
@@ -191,11 +191,11 @@ export function UsersPage() {
               </thead>
               <tbody className="divide-y divide-[var(--border-1)]">
                 {rows.map((u) => (
-                  <tr key={u.id} className="hover:bg-[var(--surface-2)]/50">
+                  <tr key={u.id} className="relative cursor-pointer hover:bg-[var(--surface-2)]/50">
                     <td className="px-4 py-3">
                       <Link
                         to={`/app/admin/users/${u.id}`}
-                        className="font-semibold text-[var(--text-1)] hover:text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+                        className="font-semibold text-[var(--text-1)] hover:text-blue-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 after:absolute after:inset-0 after:content-['']"
                       >
                         {u.firstName} {u.lastName}
                       </Link>
@@ -203,13 +203,14 @@ export function UsersPage() {
                     </td>
                     <td className="px-4 py-3">
                       <RoleBadge role={u.role} />
+                      <UstaMasterLine u={u} />
                     </td>
                     <td className="px-4 py-3 text-[var(--text-2)]">{u.branchName ?? t('au.users.noBranch')}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={u.status} />
                     </td>
                     {canManage && (
-                      <td className="px-4 py-3 text-right">
+                      <td className="relative z-10 px-4 py-3 text-right">
                         <RowActions
                           u={u}
                           actorId={actor?.id}
@@ -230,11 +231,11 @@ export function UsersPage() {
             {/* Mobile cards */}
             <ul className="divide-y divide-[var(--border-1)] sm:hidden">
               {rows.map((u) => (
-                <li key={u.id} className="flex items-start justify-between gap-3 p-4">
+                <li key={u.id} className="relative flex items-center justify-between gap-3 p-4 active:bg-[var(--surface-2)]">
                   <div className="min-w-0">
                     <Link
                       to={`/app/admin/users/${u.id}`}
-                      className="font-semibold text-[var(--text-1)] hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50"
+                      className="font-semibold text-[var(--text-1)] hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 after:absolute after:inset-0 after:content-['']"
                     >
                       {u.firstName} {u.lastName}
                     </Link>
@@ -244,8 +245,10 @@ export function UsersPage() {
                       <StatusBadge status={u.status} />
                       <span className="text-xs text-[var(--text-3)]">{u.branchName ?? t('au.users.noBranch')}</span>
                     </div>
+                    <UstaMasterLine u={u} />
                   </div>
-                  {canManage && (
+                  {canManage ? (
+                    <div className="relative z-10">
                     <RowActions
                       u={u}
                       actorId={actor?.id}
@@ -256,6 +259,9 @@ export function UsersPage() {
                       onReset={() => setResetTarget(u)}
                       onBlock={() => setBlockTarget(u)}
                     />
+                    </div>
+                  ) : (
+                    <ChevronRight className="size-5 shrink-0 text-[var(--text-3)]" aria-hidden />
                   )}
                 </li>
               ))}
@@ -391,5 +397,16 @@ function RowActions({
         </>
       )}
     </DropdownMenu>
+  );
+}
+
+/** For an USTA: who supervises their STOPs (or that nobody does yet). */
+function UstaMasterLine({ u }: { u: UserDetail }) {
+  const t = useT();
+  if (u.role !== 'USTA') return null;
+  return u.masterName ? (
+    <p className="mt-1 text-xs text-[var(--text-2)]">{t('au.master.inList', { name: u.masterName })}</p>
+  ) : (
+    <p className="mt-1 text-xs font-medium text-amber-700">{t('au.master.notLinked')}</p>
   );
 }

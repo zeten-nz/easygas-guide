@@ -4,6 +4,7 @@ import { renderWithProviders } from '../../test/utils';
 import { I18nProvider } from '../../i18n/i18n';
 
 vi.mock('../../api/users.api', () => ({ fetchOwnProfile: vi.fn() }));
+vi.mock('../../features/auth/auth-context', () => ({ useAuth: () => ({ logout: vi.fn() }) }));
 import { fetchOwnProfile } from '../../api/users.api';
 import { ProfilePage } from './ProfilePage';
 
@@ -38,4 +39,11 @@ test('shows an error state when the profile cannot be loaded', async () => {
   renderWithProviders(<I18nProvider><ProfilePage /></I18nProvider>);
   expect(await screen.findByText(/Kutilmagan xatolik|offline/i)).toBeInTheDocument();
   expect(screen.queryByText('Jasur Karimov')).not.toBeInTheDocument();
+});
+
+test('an USTA sees which Master supervises their STOPs', async () => {
+  mock.mockResolvedValue({ ...profile, role: 'USTA', branchId: 1, branchName: 'EASY GAS Test', masterId: 3, masterName: 'Test Master' });
+  renderWithProviders(<I18nProvider><ProfilePage /></I18nProvider>);
+  expect(await screen.findByText('Biriktirilgan Master')).toBeInTheDocument();
+  expect(screen.getByText('Test Master')).toBeInTheDocument();
 });

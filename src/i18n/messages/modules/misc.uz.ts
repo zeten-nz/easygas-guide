@@ -80,11 +80,11 @@ export const miscUz = {
   'm.vehicleForm.plate': 'Davlat raqami',
   'm.vehicleForm.make': 'Marka',
   'm.vehicleForm.model': 'Model',
-  'm.vehicleForm.year': 'Yil (ixtiyoriy)',
-  'm.vehicleForm.mileage': 'Probeg, km (ixtiyoriy)',
-  'm.vehicleForm.engine': 'Dvigatel (ixtiyoriy)',
+  'm.vehicleForm.year': 'Yil',
+  'm.vehicleForm.mileage': 'Probeg, km',
+  'm.vehicleForm.engine': 'Dvigatel',
   'm.vehicleForm.enginePlaceholder': '1.5 benzin',
-  'm.vehicleForm.vin': 'VIN (ixtiyoriy)',
+  'm.vehicleForm.vin': 'VIN',
   'm.vehicleForm.vinPlaceholder': '17 belgili VIN',
 
   // ---- Form validation (stored as keys, resolved at render) -----------------

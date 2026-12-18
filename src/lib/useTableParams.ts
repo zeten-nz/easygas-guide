@@ -37,7 +37,10 @@ export function useTableParams(filterKeys: string[], opts?: { defaultPageSize?: 
   for (const k of filterKeys) filters[k] = sp.get(k) ?? '';
 
   const update = (mutate: (next: URLSearchParams) => void, replace: boolean) => {
-    const next = new URLSearchParams(sp);
+    // Start from the live URL, not this render's params: a delayed write (the
+    // debounced search) must not drop a filter set after it was scheduled.
+    const live = typeof window !== 'undefined' ? window.location.search : '';
+    const next = new URLSearchParams(live || sp);
     mutate(next);
     setSp(next, { replace });
   };

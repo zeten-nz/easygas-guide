@@ -33,6 +33,8 @@ export function JobEvidenceGallery({ jobId }: { jobId: number }) {
   const t = useT();
   const [limit, setLimit] = useState(60);
   const [viewer, setViewer] = useState<number | null>(null);
+  // Step filter: null = all steps.
+  const [stepFilter, setStepFilter] = useState<number | null>(null);
 
   const query = useQuery({
     queryKey: ['jobs', 'detail', jobId, 'photos', limit],
@@ -41,7 +43,20 @@ export function JobEvidenceGallery({ jobId }: { jobId: number }) {
   });
 
   const data = query.data;
-  const photos = useMemo(() => data?.photos ?? [], [data?.photos]);
+  const allPhotos = useMemo(() => data?.photos ?? [], [data?.photos]);
+  const stepChips = useMemo(() => {
+    const byStep = new Map<number, { stepId: number; name: string; order: number; count: number }>();
+    for (const p of allPhotos) {
+      const cur = byStep.get(p.stepId) ?? { stepId: p.stepId, name: p.stepName, order: p.stepOrder, count: 0 };
+      cur.count += 1;
+      byStep.set(p.stepId, cur);
+    }
+    return [...byStep.values()].sort((a, b) => a.order - b.order);
+  }, [allPhotos]);
+  const photos = useMemo(
+    () => (stepFilter === null ? allPhotos : allPhotos.filter((p) => p.stepId === stepFilter)),
+    [allPhotos, stepFilter],
+  );
 
   // Accessible photos in display order = the viewer's navigation context.
   const grouped = useMemo(() => groupPhotos(photos, data?.cycles ?? [], t), [photos, data?.cycles, t]);
@@ -56,6 +71,19 @@ export function JobEvidenceGallery({ jobId }: { jobId: number }) {
         </h2>
         {data && data.total > 0 && <span className="text-sm text-[var(--text-3)]">{t('jb.gallery.total', { total: data.total })}</span>}
       </div>
+
+      {stepChips.length > 1 && (
+        <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1" role="group" aria-label={t('jb.gallery.filterAria')}>
+          <FilterChip active={stepFilter === null} onClick={() => setStepFilter(null)}>
+            {t('jb.gallery.allSteps')} · {allPhotos.length}
+          </FilterChip>
+          {stepChips.map((c) => (
+            <FilterChip key={c.stepId} active={stepFilter === c.stepId} onClick={() => setStepFilter(c.stepId)}>
+              {c.order}. {c.name} · {c.count}
+            </FilterChip>
+          ))}
+        </div>
+      )}
 
       {query.isLoading && (
         <div className="flex items-center justify-center gap-2 py-10 text-[var(--text-3)]"><Loader2 className="size-5 animate-spin" /> {t('common.loading')}</div>
@@ -100,10 +128,10 @@ export function JobEvidenceGallery({ jobId }: { jobId: number }) {
         </div>
       ))}
 
-      {query.isSuccess && data && data.total > photos.length && (
+      {query.isSuccess && data && data.total > allPhotos.length && (
         <div className="mt-2 flex justify-center">
           <Button variant="secondary" size="sm" loading={query.isFetching} onClick={() => setLimit((l) => l + 60)}>
-            {t('jb.gallery.loadMore', { have: photos.length, total: data.total })}
+            {t('jb.gallery.loadMore', { have: allPhotos.length, total: data.total })}
           </Button>
         </div>
       )}
@@ -173,4 +201,21 @@ function groupPhotos(photos: JobPhoto[], cycles: { cycle: number }[], t: TFunc):
     groups.push({ key: `cycle-${cyc}`, title: t('jb.gallery.cycleCompleted', { cycle: cyc }), subtitle: total > 1 ? t('jb.gallery.cycleOneOf', { total }) : undefined, photos: list });
   }
   return groups;
+}
+
+function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={active}
+      onClick={onClick}
+      className={
+        active
+          ? 'shrink-0 rounded-full bg-blue-700 px-3 py-1.5 text-xs font-semibold text-white'
+          : 'shrink-0 rounded-full border border-[var(--border-1)] bg-[var(--surface)] px-3 py-1.5 text-xs font-medium text-[var(--text-2)] hover:text-[var(--text-1)]'
+      }
+    >
+      {children}
+    </button>
+  );
 }

@@ -64,6 +64,12 @@ export async function updateUser(id: number, input: UpdateUserInput): Promise<Us
   return data.user;
 }
 
+/** Team structure: link an USTA to their supervising MASTER (null = unlink). */
+export async function setUserMaster(id: number, masterId: number | null): Promise<UserDetail> {
+  const { data } = await api.put(`/users/${id}/master`, { masterId });
+  return data.user;
+}
+
 export async function blockUser(id: number): Promise<UserDetail> {
   const { data } = await api.post(`/users/${id}/block`);
   return data.user;

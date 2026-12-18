@@ -3,14 +3,18 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useRef } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Camera,
   Check,
+  ChevronLeft,
+  ChevronRight,
   CheckCircle2,
   ClipboardList,
   Hourglass,
   Lock,
   OctagonAlert,
+  Pencil,
   Ruler,
   ShieldCheck,
   Wrench,
@@ -33,6 +37,8 @@ import { can } from '../../lib/permissions';
 import type { Job, JobStep, JobStepMeasurement } from '../../types/entities';
 import { measurementRule } from '../../lib/measurement-format';
 import { cn } from '../../lib/utils';
+import { StepProgress } from './StepProgress';
+import { isReachable } from './step-state';
 
 export function ChecklistSection({ job }: { job: Job }) {
   const t = useT();
@@ -44,6 +50,19 @@ export function ChecklistSection({ job }: { job: Job }) {
     queryKey: ['jobs', 'detail', job.id, 'checklist'],
     queryFn: () => jobsApi.fetchJobChecklist(job.id),
   });
+
+  // One step per screen. The opened step follows the current step whenever the
+  // server moves it on (a step was finished/approved); otherwise the technician
+  // may step back to review a finished step.
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  // The fixed bottom bar's middle slot, where the current step's submit button is portalled.
+  const [actionSlot, setActionSlot] = useState<HTMLDivElement | null>(null);
+  const currentId = checklistQuery.data?.currentStepId ?? null;
+  const [seenCurrent, setSeenCurrent] = useState<number | null>(currentId);
+  if (currentId !== seenCurrent) {
+    setSeenCurrent(currentId);
+    setSelectedId(null);
+  }
 
   if (checklistQuery.isLoading) {
     return (
@@ -70,62 +89,55 @@ export function ChecklistSection({ job }: { job: Job }) {
     );
   }
 
-  const pct = checklist.progress.total > 0 ? Math.round((checklist.progress.completed / checklist.progress.total) * 100) : 0;
+  const steps = checklist.steps;
+  const fallback =
+    steps.find((st) => st.id === checklist.currentStepId) ??
+    steps.find((st) => st.status === 'WAITING_APPROVAL' || st.status === 'REJECTED') ??
+    steps[steps.length - 1];
+  const focus = steps.find((st) => st.templateStepId === selectedId && isReachable(st)) ?? fallback;
+  const index = steps.indexOf(focus);
+  const interactive =
+    canExecute && focus.isCurrent && focus.status === 'PENDING' && (job.status === 'IN_PROGRESS' || job.status === 'REOPENED');
+  const prev = index > 0 ? steps[index - 1] : null;
+  const next = index < steps.length - 1 && isReachable(steps[index + 1]) ? steps[index + 1] : null;
 
   return (
-    <div className="rounded-3xl border border-[var(--border-1)] bg-[var(--surface)] p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="flex flex-wrap items-center gap-2 font-bold text-[var(--text-1)]">
-            {checklist.templateName}
-            <span className="rounded-full bg-[var(--surface-2)] px-2.5 py-0.5 text-xs font-semibold text-[var(--text-2)]">
-              v{checklist.version}
-            </span>
-          </p>
-          <p className="mt-0.5 text-sm text-[var(--text-2)]">
-            {t('jb.checklist.progressDone', { completed: checklist.progress.completed, total: checklist.progress.total })}
-          </p>
-        </div>
-        {checklist.completedAt && (
+    <div className="-mx-4 sm:mx-0 sm:rounded-3xl sm:border sm:border-[var(--border-1)] sm:bg-[var(--surface)] sm:p-5">
+      {/* Progress: pinned under the job's top bar on phones */}
+      <div className="sticky top-14 z-20 border-b border-[var(--border-1)] bg-[var(--surface)] px-4 pt-2 sm:static sm:border-0 sm:bg-transparent sm:px-0 sm:pt-0">
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="font-semibold text-[var(--text-2)]">
+          {t('jb.wizard.stepOf', { n: index + 1, total: steps.length })}
+        </span>
+        {checklist.completedAt ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700">
-            <CheckCircle2 className="size-3.5" />
-            {t('jb.checklist.finished')}
+            <CheckCircle2 className="size-3.5" aria-label={t('jb.checklist.finished')} />
+            {t('jb.checklist.progressDone', { completed: checklist.progress.completed, total: checklist.progress.total })}
+          </span>
+        ) : (
+          <span className="text-[var(--text-2)]">
+            {t('jb.checklist.progressDone', { completed: checklist.progress.completed, total: checklist.progress.total })}
           </span>
         )}
       </div>
 
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--surface-2)]">
-        <div
-          className={cn('h-full rounded-full transition-all', checklist.completedAt ? 'bg-emerald-500' : 'bg-brand-500')}
-          style={{ width: `${pct}%` }}
-        />
+      <StepProgress steps={steps} selectedId={focus.templateStepId} onSelect={setSelectedId} />
       </div>
 
+      <div className="px-4 sm:px-0">
       {job.status === 'WAITING_STOP_APPROVAL' && (
-        <Alert tone="info" className="mt-4">
+        <Alert tone="info" className="mt-3">
           {t('jb.checklist.stopSubmittedInfo')}
         </Alert>
       )}
       {job.status === 'REJECTED' && (
-        <Alert tone="error" className="mt-4">
+        <Alert tone="error" className="mt-3">
           {t('jb.checklist.stopRejectedInfo')}
         </Alert>
       )}
 
-      <div className="mt-4 space-y-2.5">
-        {checklist.steps.map((step) => (
-          <StepCard
-            key={step.templateStepId}
-            job={job}
-            step={step}
-            interactive={
-              canExecute &&
-              step.isCurrent &&
-              step.status === 'PENDING' &&
-              (job.status === 'IN_PROGRESS' || job.status === 'REOPENED')
-            }
-          />
-        ))}
+      <div className="-mx-4 mt-3 sm:mx-0">
+        <StepCard key={focus.templateStepId} job={job} step={focus} interactive={interactive} actionSlot={actionSlot} />
       </div>
 
       {canExecute && checklist.currentStepId !== null && job.status === 'DRAFT' && (
@@ -133,6 +145,39 @@ export function ChecklistSection({ job }: { job: Job }) {
           {t('jb.checklist.startFirst')}
         </Alert>
       )}
+
+      </div>
+
+      {/* Back / main action / forward — fixed to the bottom on phones (thumb zone),
+          sticky inside the card on larger screens. While a step is being filled in,
+          its submit button is portalled into the middle slot. */}
+      <div className="fixed inset-x-0 bottom-0 z-30 mt-4 flex gap-2 border-t border-[var(--border-1)] bg-[var(--surface)]/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:sticky sm:-mx-5 sm:gap-3 sm:px-5">
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          className={interactive ? 'w-14 shrink-0 px-0' : 'flex-1'}
+          aria-label={t('jb.wizard.back')}
+          disabled={!prev}
+          onClick={() => prev && setSelectedId(prev.templateStepId)}
+        >
+          <ChevronLeft className="size-5" />
+          {!interactive && t('jb.wizard.back')}
+        </Button>
+        {interactive && <div ref={setActionSlot} className="flex min-w-0 flex-1" />}
+        <Button
+          type="button"
+          variant="secondary"
+          size="lg"
+          className={interactive ? 'w-14 shrink-0 px-0' : 'flex-1'}
+          aria-label={t('jb.wizard.next')}
+          disabled={!next}
+          onClick={() => next && setSelectedId(next.templateStepId)}
+        >
+          {!interactive && t('jb.wizard.next')}
+          <ChevronRight className="size-5" />
+        </Button>
+      </div>
     </div>
   );
 }
@@ -231,14 +276,38 @@ function submittedDisplay(m: JobStepMeasurement, t: ReturnType<typeof useT>): st
   return `${m.submittedValue} ${m.unit}`;
 }
 
-function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interactive: boolean }) {
+function previousAnswers(step: JobStep): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const m of step.measurements) {
+    if (m.kind === 'SELECT' || m.kind === 'TEXT') {
+      if (m.submittedText != null) out[String(m.id)] = m.submittedText;
+    } else if (m.submittedValue != null) {
+      out[String(m.id)] = String(m.submittedValue);
+    }
+  }
+  return out;
+}
+
+function StepCard({
+  job,
+  step,
+  interactive,
+  actionSlot,
+}: {
+  job: Job;
+  step: JobStep;
+  interactive: boolean;
+  actionSlot?: HTMLElement | null;
+}) {
   const t = useT();
   const fmtDt = useDateTime();
   const queryClient = useQueryClient();
   const [serverError, setServerError] = useState<string | null>(null);
 
+  // When a done step is reopened for editing, its previous answers are the
+  // starting point — the technician changes only what was wrong.
   const { register, handleSubmit, control } = useForm<MeasurementFormValues>({
-    defaultValues: { note: '', values: {} },
+    defaultValues: { note: step.note ?? '', values: previousAnswers(step) },
   });
   const watchedValues = useWatch({ control, name: 'values' });
   const deviations = step.measurements.filter((m) => isNoteDeviation(m, watchedValues?.[String(m.id)]));
@@ -280,7 +349,7 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
   return (
     <div
       className={cn(
-        'rounded-2xl border p-4 transition-colors',
+        'border-y p-4 transition-colors sm:rounded-2xl sm:border',
         done && 'border-emerald-500/30 bg-emerald-500/5',
         waiting && 'border-amber-500/50 bg-amber-500/5',
         rejected && 'border-brand-500/50 bg-brand-500/5',
@@ -291,7 +360,7 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
       <div className="flex items-start gap-3">
         <span
           className={cn(
-            'flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold',
+            'hidden size-8 shrink-0 items-center justify-center rounded-full text-sm font-bold sm:flex',
             step.status === 'COMPLETED' && 'bg-emerald-500 text-white',
             step.status === 'APPROVED' && 'bg-emerald-600 text-white',
             waiting && 'bg-amber-500 text-white',
@@ -308,8 +377,11 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-2 font-semibold text-[var(--text-1)]">
-            {step.name}
+          <p className="flex flex-wrap items-center gap-2 text-lg font-bold text-[var(--text-1)] sm:text-base sm:font-semibold">
+            <span>
+              <span className="sm:hidden">{step.sortOrder}. </span>
+              {step.name}
+            </span>
             {step.isStop && (
               <span className="inline-flex items-center gap-1 rounded-full bg-brand-500/15 px-2 py-0.5 text-xs font-bold text-brand-700">
                 <OctagonAlert className="size-3" />
@@ -379,7 +451,10 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
           )}
 
           {/* Evidence photos (all attempts, immutable) */}
-          {step.photos.length > 0 && <PhotoGallery job={job} step={step} />}
+          {step.photos.length > 0 && !interactive && <PhotoGallery job={job} step={step} />}
+
+          {/* Editing until the job is finished: reopen a done step to fix it. */}
+          {done && job.status === 'IN_PROGRESS' && <EditButton job={job} step={step} onStarted={invalidate} />}
 
           {/* §3 correction: re-open a rejected STOP step */}
           {rejected && job.status === 'REJECTED' && <ReworkButton job={job} step={step} onStarted={invalidate} />}
@@ -392,7 +467,12 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
 
           {/* Interactive current-step form */}
           {interactive && (
-            <form onSubmit={handleSubmit((v) => completeMutation.mutate(v))} noValidate className="mt-3 space-y-3">
+            <form
+              id={`step-form-${step.id}`}
+              onSubmit={handleSubmit((v) => completeMutation.mutate(v))}
+              noValidate
+              className="mt-3 space-y-3"
+            >
               {serverError && <Alert tone="error">{serverError}</Alert>}
 
               {step.isStop && (
@@ -404,7 +484,7 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
               {step.photoProgress.need > 0 && <PhotoUploader job={job} step={step} onUploaded={invalidate} />}
 
               {step.measurements.map((m) => {
-                const label = `${m.name}${m.required ? '' : ` ${t('jb.optionalSuffix')}`}`;
+                const label = m.name;
                 if (m.kind === 'BOOLEAN' || m.kind === 'SELECT') {
                   const opts =
                     m.kind === 'BOOLEAN'
@@ -415,7 +495,7 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
                       : (m.options ?? []).map((o) => ({ value: o, label: o }));
                   const rule = m.kind === 'SELECT' && !m.expectedText ? '' : ` — ${measurementRule(m, t)}`;
                   return (
-                    <Select key={m.id} label={`${label}${rule}`} defaultValue="" {...register(`values.${m.id}`)}>
+                    <Select key={m.id} label={`${label}${rule}`} {...register(`values.${m.id}`)}>
                       <option value="">{t('jb.step.choose')}</option>
                       {opts.map((o) => (
                         <option key={o.value} value={o.value}>
@@ -462,16 +542,22 @@ function StepCard({ job, step, interactive }: { job: Job; step: JobStep; interac
                 </Alert>
               )}
 
-              <Button
-                type="submit"
-                size="lg"
-                loading={completeMutation.isPending}
-                disabled={(step.photoProgress.need > 0 && step.photoProgress.have < step.photoProgress.need) || noteMissing}
-                className="w-full"
-              >
-                {step.isStop ? <OctagonAlert className="size-5" /> : <Check className="size-5" strokeWidth={3} />}
-                {step.isStop ? t('jb.step.sendToMaster') : t('jb.step.markDone')}
-              </Button>
+              {(() => {
+                const submit = (
+                  <Button
+                    type="submit"
+                    form={`step-form-${step.id}`}
+                    size="lg"
+                    loading={completeMutation.isPending}
+                    disabled={(step.photoProgress.need > 0 && step.photoProgress.have < step.photoProgress.need) || noteMissing}
+                    className="w-full"
+                  >
+                    {step.isStop ? <OctagonAlert className="size-5" /> : <Check className="size-5" strokeWidth={3} />}
+                    <span className="truncate">{step.isStop ? t('jb.step.sendToMaster') : t('jb.step.markDone')}</span>
+                  </Button>
+                );
+                return actionSlot ? createPortal(submit, actionSlot) : submit;
+              })()}
             </form>
           )}
         </div>
@@ -546,6 +632,37 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
   });
 
   const enough = step.photoProgress.have >= step.photoProgress.need;
+  const current = step.photos.filter((p) => p.attempt === step.currentAttempt);
+
+  const removeMutation = useMutation({
+    mutationFn: (photoId: number) => jobsApi.removeStepPhoto(job.id, step.id, photoId),
+    onSuccess: () => {
+      toast.success(t('jb.upload.removedToast'));
+      onUploaded();
+    },
+    onError: (err) => toast.error(localizeApiError(getApiError(err).code, t)),
+  });
+
+  const thumb = (photoId: number, alt: string) => (
+    <div className="relative shrink-0">
+      <a href={jobsApi.stepPhotoUrl(job.id, step.id, photoId)} target="_blank" rel="noopener noreferrer">
+        <img
+          src={jobsApi.stepPhotoUrl(job.id, step.id, photoId)}
+          alt={alt}
+          className="size-14 rounded-lg border border-[var(--border-1)] object-cover"
+        />
+      </a>
+      <button
+        type="button"
+        aria-label={`${t('jb.upload.remove')}: ${alt}`}
+        disabled={removeMutation.isPending}
+        onClick={() => removeMutation.mutate(photoId)}
+        className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-brand-500 text-white shadow"
+      >
+        <X className="size-3.5" strokeWidth={3} />
+      </button>
+    </div>
+  );
 
   const fileInput = (
     <input
@@ -571,31 +688,57 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
           {enough && <Check className="size-4 text-emerald-600" strokeWidth={3} />}
         </p>
         <ul className="mt-2 space-y-2">
-          {slots.map((slot) => (
-            <li key={slot.id} className="flex items-center justify-between gap-3">
-              <span className="min-w-0 text-sm text-[var(--text-1)]">
-                <b>{slot.code}</b> {slot.label}{' '}
-                <span className={cn('text-xs font-bold', slot.covered ? 'text-emerald-700' : 'text-amber-700')}>
-                  · {slot.covered ? t('jb.upload.slotDone') : t('jb.upload.slotMissing')}
-                </span>
-              </span>
-              <Button
-                type="button"
-                variant={slot.covered ? 'ghost' : 'secondary'}
-                size="md"
-                aria-label={`${t('jb.upload.button')}: ${slot.code} ${slot.label}`}
-                loading={uploadMutation.isPending && pendingSlot === slot.id}
-                disabled={uploadMutation.isPending}
-                onClick={() => {
-                  setPendingSlot(slot.id);
-                  inputRef.current?.click();
-                }}
-              >
-                {slot.covered ? <Check className="size-4" strokeWidth={3} /> : <Camera className="size-4" />}
-                {t('jb.upload.button')}
-              </Button>
+          {slots.map((slot) => {
+            const photo = current.find((p) => p.slotId === slot.id);
+            return (
+            <li key={slot.id}>
+              {slot.covered ? (
+                <div className="flex items-center gap-3">
+                  {photo && thumb(photo.id, `${slot.code} ${slot.label}`)}
+                  <span className="min-w-0 flex-1 text-sm text-[var(--text-1)]">
+                    <b>{slot.code}</b> {slot.label}
+                    <span className="block text-xs font-bold text-emerald-700">{t('jb.upload.slotDone')}</span>
+                  </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="md"
+                    aria-label={`${t('jb.upload.replace')}: ${slot.code} ${slot.label}`}
+                    loading={uploadMutation.isPending && pendingSlot === slot.id}
+                    disabled={uploadMutation.isPending}
+                    onClick={() => {
+                      setPendingSlot(slot.id);
+                      inputRef.current?.click();
+                    }}
+                  >
+                    <Camera className="size-4" />
+                    {t('jb.upload.replace')}
+                  </Button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`${t('jb.upload.button')}: ${slot.code} ${slot.label}`}
+                  disabled={uploadMutation.isPending}
+                  onClick={() => {
+                    setPendingSlot(slot.id);
+                    inputRef.current?.click();
+                  }}
+                  className="flex min-h-16 w-full items-center gap-3 rounded-xl border-2 border-dashed border-[var(--border-2,#cbd5e1)] bg-[var(--surface)] px-3 py-2.5 text-left transition-colors hover:border-blue-500/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/50 disabled:opacity-60"
+                >
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                    {uploadMutation.isPending && pendingSlot === slot.id ? <Spinner className="size-5" /> : <Camera className="size-5" />}
+                  </span>
+                  <span className="min-w-0 flex-1 text-sm text-[var(--text-1)]">
+                    <b>{slot.code}</b> {slot.label}
+                    <span className="block text-xs font-bold text-amber-700">{t('jb.upload.tapToShoot')}</span>
+                  </span>
+                </button>
+              )
+              }
             </li>
-          ))}
+            );
+          })}
         </ul>
         {fileInput}
         <p className="mt-1.5 text-xs text-[var(--text-2)]">{t('jb.upload.hint')}</p>
@@ -624,8 +767,52 @@ function PhotoUploader({ job, step, onUploaded }: { job: Job; step: JobStep; onU
           {t('jb.upload.button')}
         </Button>
       </div>
+      {current.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2.5">{current.map((p) => thumb(p.id, p.originalName))}</div>
+      )}
       {fileInput}
       <p className="mt-1.5 text-xs text-[var(--text-2)]">{t('jb.upload.hint')}</p>
+    </div>
+  );
+}
+
+/** Reopen a done step (same attempt) to change its answers or photos. */
+function EditButton({ job, step, onStarted }: { job: Job; step: JobStep; onStarted: () => void }) {
+  const t = useT();
+  const { user: actor } = useAuth();
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  const editMutation = useMutation({
+    mutationFn: () => jobsApi.editStep(job.id, step.id),
+    onSuccess: () => {
+      toast.success(t('jb.edit.openedToast', { name: step.name }));
+      onStarted();
+      setConfirmOpen(false);
+    },
+    onError: (err) => {
+      toast.error(localizeApiError(getApiError(err).code, t));
+      setConfirmOpen(false);
+    },
+  });
+
+  if (!can(actor, 'checklist.execute')) return null;
+
+  return (
+    <div className="mt-3">
+      <Button variant="secondary" size="md" onClick={() => setConfirmOpen(true)}>
+        <Pencil className="size-4" />
+        {t('jb.edit.button')}
+      </Button>
+      <ConfirmDialog
+        open={confirmOpen}
+        title={t('jb.edit.title')}
+        confirmLabel={t('jb.edit.confirm')}
+        loading={editMutation.isPending}
+        onConfirm={() => editMutation.mutate()}
+        onCancel={() => setConfirmOpen(false)}
+      >
+        {t('jb.edit.body', { name: step.name, stop: step.isStop ? t('jb.edit.stopClause') : '' })}
+      </ConfirmDialog>
     </div>
   );
 }
@@ -716,6 +903,7 @@ function StopDecisionPanel({ job, step, onDecided }: { job: Job; step: JobStep; 
   const t = useT();
   const fmtDt = useDateTime();
   const { user: actor } = useAuth();
+  const queryClient = useQueryClient();
   const [approveOpen, setApproveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
   const [rejectReason, setRejectReason] = useState('');
@@ -724,6 +912,7 @@ function StopDecisionPanel({ job, step, onDecided }: { job: Job; step: JobStep; 
     mutationFn: () => jobsApi.approveStop(job.id),
     onSuccess: () => {
       toast.success(t('jb.stop.approvedToast'));
+      queryClient.invalidateQueries({ queryKey: ['stops', 'pending'] });
       onDecided();
       setApproveOpen(false);
     },
@@ -737,6 +926,7 @@ function StopDecisionPanel({ job, step, onDecided }: { job: Job; step: JobStep; 
     mutationFn: () => jobsApi.rejectStop(job.id, rejectReason.trim()),
     onSuccess: () => {
       toast.success(t('jb.stop.rejectedToast'));
+      queryClient.invalidateQueries({ queryKey: ['stops', 'pending'] });
       onDecided();
       setRejectOpen(false);
     },
@@ -745,6 +935,17 @@ function StopDecisionPanel({ job, step, onDecided }: { job: Job; step: JobStep; 
       setRejectOpen(false);
     },
   });
+
+  // Four-eyes: the server refuses a decision by the submitter, so never offer it.
+  if (actor && step.stopApproval?.submittedById === actor.id) {
+    return <p className="mt-3 text-sm font-medium text-amber-700">{t('jb.stop.selfDecision')}</p>;
+  }
+
+  // Team rule: a linked USTA's STOP is decided by their own master only.
+  const teamMasterId = step.stopApproval?.teamMasterId ?? null;
+  if (actor && teamMasterId !== null && teamMasterId !== actor.id && can(actor, 'stops.approve')) {
+    return <p className="mt-3 text-sm text-[var(--text-2)]">{t('jb.stop.otherTeam')}</p>;
+  }
 
   if (!can(actor, 'stops.approve')) {
     return (
@@ -762,11 +963,11 @@ function StopDecisionPanel({ job, step, onDecided }: { job: Job; step: JobStep; 
         {step.stopApproval?.submittedAt ? ` · ${fmtDt(step.stopApproval.submittedAt)}` : ''}
       </p>
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <Button size="lg" onClick={() => setApproveOpen(true)} className="flex-1">
+        <Button size="lg" onClick={() => setApproveOpen(true)} className="w-full sm:w-auto sm:flex-1">
           <ShieldCheck className="size-5" />
           {t('jb.stop.approveButton')}
         </Button>
-        <Button size="lg" variant="danger-outline" onClick={() => setRejectOpen(true)} className="flex-1">
+        <Button size="lg" variant="danger-outline" onClick={() => setRejectOpen(true)} className="w-full sm:w-auto sm:flex-1">
           <X className="size-5" strokeWidth={3} />
           {t('jb.stop.rejectButton')}
         </Button>

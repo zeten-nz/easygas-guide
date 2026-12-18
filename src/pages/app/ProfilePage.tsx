@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { KeyRound } from 'lucide-react';
+import { KeyRound, LogOut } from 'lucide-react';
+import { useAuth } from '../../features/auth/auth-context';
 import { Button } from '../../components/ui/Button';
 import { Alert } from '../../components/ui/Alert';
 import { Spinner } from '../../components/ui/Spinner';
@@ -19,6 +21,16 @@ export function ProfilePage() {
   const navigate = useNavigate();
   const t = useT();
   const query = useQuery({ queryKey: ['profile', 'me'], queryFn: fetchOwnProfile });
+  const { logout } = useAuth();
+  const [loggingOut, setLoggingOut] = useState(false);
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await logout();
+    } finally {
+      navigate('/login', { replace: true });
+    }
+  };
 
   return (
     <div className="mx-auto max-w-2xl">
@@ -41,6 +53,11 @@ export function ProfilePage() {
           <>
             <ProfileView user={query.data} />
             <p className="mt-3 px-1 text-[13px] leading-relaxed text-[var(--text-2)]">{t('m.profile.note')}</p>
+            {/* On phones the account menu is a tap away here (bottom tab "Profil"). */}
+            <Button variant="secondary" className="mt-5 w-full text-brand-700" loading={loggingOut} onClick={handleLogout}>
+              <LogOut className="size-4" />
+              {t('account.logout')}
+            </Button>
           </>
         ) : null}
       </div>

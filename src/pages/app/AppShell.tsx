@@ -10,6 +10,7 @@ import { useAuth } from '../../features/auth/auth-context';
 import { useT } from '../../i18n/i18n';
 import { Sidebar } from './Sidebar';
 import { ProfileMenu } from './ProfileMenu';
+import { BottomTabs } from './BottomTabs';
 import { activeSectionLabel } from './nav-config';
 
 /**
@@ -68,6 +69,8 @@ export function AppShell() {
   if (!user) return null;
 
   const sectionKey = activeSectionLabel(location.pathname);
+  // A job page is a focused work screen with its own fixed top/bottom bars.
+  const workScreen = /^\/app\/jobs\/\d+/.test(location.pathname);
 
   return (
     <div className="min-h-dvh bg-[var(--bg)]">
@@ -106,7 +109,7 @@ export function AppShell() {
 
       {/* Main column (offset by the fixed rail on desktop) */}
       <div className="flex min-h-dvh flex-col lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-[var(--border-1)] bg-[var(--surface)]/90 px-4 backdrop-blur sm:px-6">
+        <header className={`sticky top-0 z-20 h-16 items-center justify-between gap-3 border-b border-[var(--border-1)] bg-[var(--surface)]/90 px-4 backdrop-blur sm:px-6 ${workScreen ? 'hidden lg:flex' : 'flex'}`}>
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -133,7 +136,13 @@ export function AppShell() {
 
         <RiskPolicyBanner />
 
-        <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <main
+          className={
+            workScreen
+              ? 'flex-1 px-4 pb-28 pt-0 sm:px-6 lg:py-8'
+              : 'flex-1 px-4 pb-24 pt-6 sm:px-6 sm:pt-8 lg:pb-8'
+          }
+        >
           <div className="mx-auto w-full max-w-6xl">
             <RouteErrorBoundary>
               <Suspense fallback={<RouteFallback />}>
@@ -143,6 +152,8 @@ export function AppShell() {
           </div>
         </main>
       </div>
+
+      {!workScreen && <BottomTabs />}
     </div>
   );
 }

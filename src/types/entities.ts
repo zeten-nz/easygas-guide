@@ -200,6 +200,9 @@ export type JobStepStatus = 'PENDING' | 'COMPLETED' | 'WAITING_APPROVAL' | 'APPR
 export interface StepStopApproval {
   status: 'PENDING' | 'APPROVED' | 'REJECTED';
   attempt: number;
+  submittedById: number;
+  /** The submitter's linked master who alone may decide; null = any branch master. */
+  teamMasterId?: number | null;
   submittedByName: string;
   submittedAt: string;
   decidedByName: string | null;

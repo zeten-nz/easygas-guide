@@ -32,6 +32,10 @@ const CODE_TO_KEY: Record<string, MessageKey> = {
   STOP_REJECTED: 'error.STOP_REJECTED',
   RISK_POLICY_NOT_APPROVED: 'error.RISK_POLICY_NOT_APPROVED',
   TEMPLATE_HAS_HISTORY: 'error.TEMPLATE_HAS_HISTORY',
+  STOP_SELF_DECISION: 'error.STOP_SELF_DECISION',
+  STOP_NOT_YOUR_TEAM: 'error.STOP_NOT_YOUR_TEAM',
+  INVALID_MASTER: 'error.INVALID_MASTER',
+  MASTER_BRANCH_MISMATCH: 'error.MASTER_BRANCH_MISMATCH',
 };
 
 /** Returns a localized, user-safe message for an API error code. */

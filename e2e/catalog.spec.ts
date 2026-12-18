@@ -188,7 +188,7 @@ test.describe('catalog', () => {
     await dialog.getByLabel('Nomi', { exact: true }).fill(`E2E B100 ${proj}`);
     await pickCombo(dialog, 'Kompaniya', CO);
     await pickCombo(dialog, 'Kategoriya', OTHER_CAT);
-    await pickCombo(dialog, 'Brend (ixtiyoriy)', farBrand);
+    await pickCombo(dialog, 'Brend', farBrand);
     await dialog.getByRole('button', { name: /^yaratish$/i }).click();
     await expect(dialog).toBeHidden();
 
@@ -197,7 +197,7 @@ test.describe('catalog', () => {
     await page.getByLabel('Qidiruv').fill(codeA);
     await page.getByRole('link', { name: `E2E B100 ${proj}` }).first().click();
     await page.getByRole('button', { name: /tahrirlash/i }).click();
-    await expect(page.getByRole('dialog').getByLabel('Brend (ixtiyoriy)')).toContainText(farBrand);
+    await expect(page.getByRole('dialog').getByLabel('Brend', { exact: true })).toContainText(farBrand);
     await page.getByRole('dialog').getByRole('button', { name: /bekor qilish/i }).click();
 
     // (B) A product whose brand is later ARCHIVED still displays it on edit (readable),
@@ -219,7 +219,7 @@ test.describe('catalog', () => {
     await page.getByRole('link', { name: `E2E Arch ${proj}` }).first().click();
     await page.getByRole('button', { name: /tahrirlash/i }).click();
     const editDialog = page.getByRole('dialog');
-    await expect(editDialog.getByLabel('Brend (ixtiyoriy)')).toContainText(archBrand);
+    await expect(editDialog.getByLabel('Brend', { exact: true })).toContainText(archBrand);
     await expect(editDialog.getByText('(arxivlangan)')).toBeVisible();
     clean();
   });

@@ -2,7 +2,6 @@
 export const jobsBUz = {
   // ---- Shared within module -------------------------------------------------
   'jb.reasonLine': 'Sabab: {reason}',
-  'jb.optionalSuffix': '(ixtiyoriy)',
   'jb.noteOptional': 'Izoh (ixtiyoriy)',
   'jb.noteRequired': 'Izoh (majburiy — chegaradan chiqish sababi)',
   'jb.step.deviationWarn': '«{names}» chegaradan tashqarida. Davom etish uchun sababini izohga yozing — bu holat riskka yoziladi.',
@@ -19,6 +18,10 @@ export const jobsBUz = {
   // ---- Checklist section ----------------------------------------------------
   'jb.checklist.notAssigned': 'Checklist hali biriktirilmagan',
   'jb.checklist.progressDone': '{completed} / {total} bajarildi',
+  'jb.wizard.progressAria': 'Bosqichlar',
+  'jb.wizard.stepOf': '{n}-bosqich / {total}',
+  'jb.wizard.back': 'Orqaga',
+  'jb.wizard.next': 'Oldinga',
   'jb.checklist.finished': 'Checklist yakunlandi',
   'jb.checklist.stopSubmittedInfo':
     "STOP checkpoint yuborildi — Master tasdig'i kutilmoqda. Tasdiqlangunga qadar keyingi bosqichlar yopiq.",
@@ -62,7 +65,18 @@ export const jobsBUz = {
   'jb.upload.retryDesc': 'Fayl saqlanmadi — qaytadan yuborishingiz mumkin.',
   'jb.upload.needed': 'Kerakli rasmlar: {have}/{need}',
   'jb.upload.button': 'Rasm yuklash',
-  'jb.upload.hint': "JPEG/PNG/WebP, maksimum 10 MB. Rasmlar dalil sifatida saqlanadi va o'chirilmaydi.",
+  'jb.upload.hint': "JPEG/PNG/WebP, maksimum 10 MB. Rasmni almashtirsangiz, eskisi o'chiriladi.",
+  'jb.upload.replace': 'Almashtirish',
+  'jb.upload.tapToShoot': 'Bosing va rasmga oling',
+  'jb.upload.remove': "Rasmni o'chirish",
+  'jb.upload.removedToast': "Rasm o'chirildi",
+  'jb.edit.button': 'Tahrirlash',
+  'jb.topbar.more': 'Boshqa amallar',
+  'jb.edit.title': 'Bosqichni tahrirlash',
+  'jb.edit.confirm': 'Tahrirlashni boshlash',
+  'jb.edit.body': '"{name}" qayta ochiladi: qiymatlar va rasmlarni o\'zgartirib, qayta yuborasiz.{stop}',
+  'jb.edit.stopClause': " STOP bosqichi bo'lgani uchun u yana Master tasdig'iga boradi.",
+  'jb.edit.openedToast': '"{name}" tahrirlash uchun ochildi',
 
   // ---- Redo step ------------------------------------------------------------
   'jb.redo.reopenedToast': '"{name}" tuzatish uchun qayta ochildi',
@@ -83,6 +97,8 @@ export const jobsBUz = {
   // ---- STOP decision panel --------------------------------------------------
   'jb.stop.approvedToast': 'STOP tasdiqlandi — ish davom etishi mumkin',
   'jb.stop.rejectedToast': 'STOP rad etildi',
+  'jb.stop.otherTeam': "Bu ustaning STOPini unga biriktirilgan Master tasdiqlaydi.",
+  'jb.stop.selfDecision': "Bu STOPni o'zingiz yuborgansiz — uni boshqa Master tasdiqlashi kerak.",
   'jb.stop.masterRequired': "Master tasdig'i talab qilinadi — {name} tomonidan yuborilgan.",
   'jb.stop.tech': 'usta',
   'jb.stop.decisionRequired': 'Master qarori talab qilinadi',
@@ -159,7 +175,7 @@ export const jobsBUz = {
   'jb.risk.resolveTitle': 'Xavfni hal qilish',
   'jb.risk.resolveQuestion': "— qanday chora ko'rildi?",
   'jb.risk.resolveNoteLabel': 'Izoh (majburiy)',
-  'jb.risk.resolveMitigationLabel': "Ko'rilgan chora (ixtiyoriy)",
+  'jb.risk.resolveMitigationLabel': "Ko'rilgan chora",
   'jb.risk.resolveConfirm': 'Hal qilindi',
   'jb.risk.resolvedToast': 'Xavf hal qilindi',
 
@@ -280,7 +296,9 @@ export const jobsBUz = {
   'jb.viewer.next': 'Keyingi rasm',
 
   // ---- Evidence gallery -----------------------------------------------------
-  'jb.gallery.title': 'Fotolar',
+  'jb.gallery.title': 'Yuborilgan rasmlar',
+  'jb.gallery.allSteps': 'Hammasi',
+  'jb.gallery.filterAria': "Bosqich bo'yicha filtr",
   'jb.gallery.total': 'Jami {total} ta',
   'jb.gallery.loadError': "Fotolarni yuklab bo'lmadi",
   'jb.gallery.empty': 'Bu ish uchun foto dalillar mavjud emas.',

@@ -130,17 +130,17 @@ export const catalogRu: Record<keyof typeof catalogUz, string> = {
 
   // ---- Form labels / placeholders ------------------------------------------
   'cat.form.codeSku': 'Код (SKU)',
-  'cat.form.brandOptional': 'Бренд (необязательно)',
-  'cat.form.unitOptional': 'Единица измерения (необязательно)',
+  'cat.form.brandOptional': 'Бренд',
+  'cat.form.unitOptional': 'Единица измерения',
   'cat.form.priceProduct': 'Цена (сум) — оставьте пустым, если неизвестно',
   'cat.form.pricePlaceholder': 'Например: 1500000',
-  'cat.form.priceReasonLabel': 'Причина изменения цены (необязательно)',
+  'cat.form.priceReasonLabel': 'Причина изменения цены',
   'cat.form.priceReasonPlaceholder': 'Если цена изменится, сохранится в истории',
-  'cat.form.durationLabel': 'Длительность (минуты, необязательно)',
+  'cat.form.durationLabel': 'Длительность (минуты)',
   'cat.form.priceService': 'Цена (сум) — пусто = неизвестно',
-  'cat.form.taxRateLabel': 'Ставка налога (%, необязательно)',
+  'cat.form.taxRateLabel': 'Ставка налога (%)',
   'cat.form.taxPlaceholder': 'Например: 12',
-  'cat.form.priceInclusiveLabel': 'Цена с налогом (сум, необязательно)',
+  'cat.form.priceInclusiveLabel': 'Цена с налогом (сум)',
   'cat.form.taxNote': 'Налоговая политика не универсальна — указывайте, только если точно известно.',
 
   // ---- Modal titles --------------------------------------------------------

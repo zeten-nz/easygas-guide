@@ -50,3 +50,18 @@ test('labels roles truthfully and only makes READY evidence clickable', async ()
   // Exactly one openable (READY) tile.
   expect(screen.getAllByRole('button', { name: /Rasmni ochish/i })).toHaveLength(1);
 });
+
+test('filters the report photos by step', async () => {
+  const { default: userEvent } = await import('@testing-library/user-event');
+  mockFetch.mockResolvedValue(result([
+    photo({ id: 1, stepId: 100, stepName: 'Qabul', stepOrder: 1 }),
+    photo({ id: 2, stepId: 100, stepName: 'Qabul', stepOrder: 1 }),
+    photo({ id: 3, stepId: 200, stepName: 'Ballon', stepOrder: 3 }),
+  ]));
+  renderWithProviders(<JobEvidenceGallery jobId={7} />);
+  expect(await screen.findAllByRole('button', { name: /Rasmni ochish/i })).toHaveLength(3);
+  await userEvent.click(screen.getByRole('button', { name: '3. Ballon · 1' }));
+  expect(screen.getAllByRole('button', { name: /Rasmni ochish/i })).toHaveLength(1);
+  await userEvent.click(screen.getByRole('button', { name: /Hammasi · 3/ }));
+  expect(screen.getAllByRole('button', { name: /Rasmni ochish/i })).toHaveLength(3);
+});
