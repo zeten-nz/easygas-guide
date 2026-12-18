@@ -111,8 +111,8 @@ export function ChecklistSection({ job }: { job: Job }) {
         </span>
         {checklist.completedAt ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-700">
-            <CheckCircle2 className="size-3.5" />
-            {t('jb.checklist.finished')}
+            <CheckCircle2 className="size-3.5" aria-label={t('jb.checklist.finished')} />
+            {t('jb.checklist.progressDone', { completed: checklist.progress.completed, total: checklist.progress.total })}
           </span>
         ) : (
           <span className="text-[var(--text-2)]">

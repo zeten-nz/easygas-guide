@@ -108,7 +108,9 @@ export function JobDetailPage() {
   const showCancel = canOperate && (job.status === 'DRAFT' || job.status === 'IN_PROGRESS');
   // Working mode: while the job is being performed the screen shows only the
   // current step; customer/assignment/risk/photo details sit behind "Ma'lumot".
-  const working = WORKING_STATUSES.includes(job.status);
+  // Only the people who perform jobs get the compact screen; supervisors
+  // (Sifat, Rahbar, Admin) watching a job in progress see everything.
+  const working = WORKING_STATUSES.includes(job.status) && can(actor, 'checklist.execute');
   const showDetails = !working || infoOpen;
   const checklistDone = Boolean(checklistQuery.data?.completedAt);
 
