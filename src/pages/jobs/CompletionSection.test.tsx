@@ -16,6 +16,8 @@ vi.mock('../../api/jobs.api', () => ({
   confirmQuality: vi.fn(),
   signatureUrl: (id: number) => `/api/v1/jobs/${id}/signature/file`,
 }));
+const toastSuccess = vi.fn();
+vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toastSuccess(...a), error: vi.fn(), info: vi.fn() } }));
 vi.mock('../../api/safety.api', () => ({ getSignableSummary: vi.fn(), getCompletionSnapshot: vi.fn() }));
 import * as jobsApi from '../../api/jobs.api';
 import * as safety from '../../api/safety.api';
@@ -84,7 +86,7 @@ test('shows the signable summary + signing digest before capturing the signature
 test('submits the signature BOUND to the server digest', async () => {
   fetchCompletion.mockResolvedValue({ readiness: { canComplete: false, reasons: [], conditions }, signature: null, jobStatus: 'IN_PROGRESS' });
   getSignableSummary.mockResolvedValue(summary);
-  uploadSignature.mockResolvedValue({ id: 1, createdAt: '2026-09-05T00:00:00Z' });
+  uploadSignature.mockResolvedValue({ signature: { id: 1, createdAt: '2026-09-05T00:00:00Z' }, closedAs: null });
   renderWithProviders(<I18nProvider><CompletionSection job={inProgress} /></I18nProvider>);
 
   await screen.findByText('DIGEST_ABC_123'); // summary + digest loaded
@@ -94,6 +96,34 @@ test('submits the signature BOUND to the server digest', async () => {
   fireEvent.click(screen.getByRole('button', { name: /imzoni saqlash/i }));
 
   await waitFor(() => expect(uploadSignature).toHaveBeenCalledWith(5, expect.any(Blob), 'DIGEST_ABC_123'));
+});
+
+test('a signature that closes the job says so (no separate finish step)', async () => {
+  fetchCompletion.mockResolvedValue({ readiness: { canComplete: false, reasons: [], conditions }, signature: null, jobStatus: 'IN_PROGRESS' });
+  getSignableSummary.mockResolvedValue(summary);
+  uploadSignature.mockResolvedValue({ signature: { id: 1, createdAt: '2026-09-05T00:00:00Z' }, closedAs: 'COMPLETED' });
+  window.scrollTo = vi.fn() as never;
+  renderWithProviders(<I18nProvider><CompletionSection job={inProgress} /></I18nProvider>);
+
+  await screen.findByText('DIGEST_ABC_123');
+  const canvas = document.querySelector('canvas')!;
+  fireEvent.pointerDown(canvas, { pointerId: 1, clientX: 10, clientY: 10 });
+  fireEvent.pointerUp(canvas, { pointerId: 1 });
+  fireEvent.click(screen.getByRole('button', { name: /imzoni saqlash/i }));
+
+  await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith('Imzo olindi — ish yakunlandi'));
+});
+
+test('signed and ready but the viewer cannot close: tells them the Master finishes it', async () => {
+  mockUser = { permissions: ['jobs.view', 'checklist.execute'] };
+  fetchCompletion.mockResolvedValue({
+    readiness: { canComplete: true, reasons: [], conditions: { ...conditions, signature: true } },
+    signature: { id: 1, createdAt: '2026-09-05T00:00:00Z' },
+    jobStatus: 'IN_PROGRESS',
+  });
+  renderWithProviders(<I18nProvider><CompletionSection job={inProgress} /></I18nProvider>);
+  expect(await screen.findByText('Imzo olindi. Ishni Master yakunlaydi.')).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: /ishni tugatish/i })).not.toBeInTheDocument();
 });
 
 test('a stale summary (SIGNATURE_STALE) forces a re-sign by refetching the summary', async () => {

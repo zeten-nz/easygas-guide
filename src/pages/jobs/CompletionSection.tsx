@@ -197,6 +197,14 @@ export function CompletionSection({ job }: { job: Job }) {
         </div>
       )}
 
+      {/* Signed but still open and ready (e.g. someone other than the job's
+          technician signed): tell the technician who finishes it. */}
+      {signature && readiness.canComplete && !can(actor, 'jobs.close') && (
+        <Alert tone="info" className="mt-3">
+          {t('jb.completion.masterWillClose')}
+        </Alert>
+      )}
+
       {/* §22 Master close — UX only; the server re-runs the full gate */}
       {can(actor, 'jobs.close') && (
         <Button size="lg" className="mt-4 w-full" disabled={!readiness.canComplete} onClick={() => setCloseConfirmOpen(true)}>
@@ -496,8 +504,15 @@ function SignaturePad({
 
   const uploadMutation = useMutation({
     mutationFn: (blob: Blob) => jobsApi.uploadSignature(jobId, blob, summaryDigest),
-    onSuccess: () => {
-      toast.success(t('jb.sign.savedToast'));
+    onSuccess: ({ closedAs }) => {
+      toast.success(
+        closedAs === 'COMPLETED'
+          ? t('jb.sign.closedToast')
+          : closedAs === 'QUALITY_REVIEW'
+            ? t('jb.sign.toQualityToast')
+            : t('jb.sign.savedToast'),
+      );
+      if (closedAs) window.scrollTo({ top: 0, behavior: 'smooth' });
       onSaved();
     },
     onError: (err) => {
