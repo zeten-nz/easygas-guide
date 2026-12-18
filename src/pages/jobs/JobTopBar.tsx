@@ -10,6 +10,8 @@ interface Props {
   job: Job;
   backTo: string;
   working: boolean;
+  /** The page's h1 while the job header card is hidden (phones, working). */
+  isHeading: boolean;
   infoOpen: boolean;
   onToggleInfo: () => void;
   onStart?: () => void;
@@ -21,7 +23,7 @@ interface Props {
  * status, and the rarely used actions tucked into a ⋮ menu — so the screen below
  * belongs to the step being worked on.
  */
-export function JobTopBar({ job, backTo, working, infoOpen, onToggleInfo, onStart, onCancel }: Props) {
+export function JobTopBar({ job, backTo, working, isHeading, infoOpen, onToggleInfo, onStart, onCancel }: Props) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -40,6 +42,7 @@ export function JobTopBar({ job, backTo, working, infoOpen, onToggleInfo, onStar
     };
   }, [open]);
 
+  const Title = isHeading ? 'h1' : 'div';
   const hasMenu = working || onStart || onCancel;
   const item = 'flex w-full min-h-11 items-center gap-2.5 px-4 text-left text-sm font-medium hover:bg-[var(--surface-2)]';
 
@@ -52,17 +55,17 @@ export function JobTopBar({ job, backTo, working, infoOpen, onToggleInfo, onStar
       >
         <ArrowLeft className="size-5" />
       </Link>
-      <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 truncate font-bold text-[var(--text-1)]">
+      <Title className="min-w-0 flex-1">
+        <span className="flex items-center gap-1.5 truncate font-bold text-[var(--text-1)]">
           <span className="truncate">{job.make} {job.model}</span>
           <span className="shrink-0 rounded-md bg-[var(--surface-2)] px-1.5 py-0.5 font-mono text-xs font-bold tracking-wider">
             {job.plateNumber}
           </span>
-        </p>
-        <p className="truncate text-xs text-[var(--text-2)]">
-          #{job.id} · {jobStatusLabel(job.status, t)}
-        </p>
-      </div>
+        </span>
+        <span className="block truncate text-xs font-normal text-[var(--text-2)]">
+          {t('ja.detail.title', { id: job.id })} · {jobStatusLabel(job.status, t)}
+        </span>
+      </Title>
       {hasMenu && (
         <div ref={menuRef} className="relative">
           <button

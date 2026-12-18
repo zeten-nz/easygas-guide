@@ -44,8 +44,8 @@ test.describe('11C evidence + policy', () => {
     await row.click();
     await expect(page.getByRole('heading', { name: /Ish #\d+/ })).toBeVisible();
 
-    // The "Fotolar" gallery is embedded in the job detail.
-    await expect(page.getByRole('heading', { name: 'Fotolar' })).toBeVisible();
+    // The "Yuborilgan rasmlar" gallery is embedded in the job detail.
+    await expect(page.getByRole('heading', { name: 'Yuborilgan rasmlar' })).toBeVisible();
     const tile = page.getByRole('button', { name: /Rasmni ochish/i }).first();
     await expect(tile).toBeVisible();
     await tile.click();
@@ -104,7 +104,7 @@ test.describe('11C evidence + policy', () => {
     await loginAs(page, USERS.SIFAT);
     await gotoJobByPlate(page, plateFor('EVR'));
 
-    await expect(page.getByRole('heading', { name: 'Fotolar' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Yuborilgan rasmlar' })).toBeVisible();
     // Historical completed cycle + current working evidence are separate groups.
     await expect(page.getByText(/1-tsikl \(yakunlangan\)/)).toBeVisible();
     await expect(page.getByText(/Joriy va boshqa dalillar/)).toBeVisible();

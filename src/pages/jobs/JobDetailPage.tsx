@@ -118,6 +118,7 @@ export function JobDetailPage() {
         job={job}
         backTo={can(actor, 'checklist.execute') ? '/app/my-jobs' : '/app/jobs'}
         working={working}
+        isHeading={working && !infoOpen}
         infoOpen={infoOpen}
         onToggleInfo={() => setInfoOpen((v) => !v)}
         onStart={showStart ? () => setStartOpen(true) : undefined}
@@ -148,7 +149,7 @@ export function JobDetailPage() {
               <span className="rounded-lg border border-[var(--border-1)] bg-[var(--surface-2)] px-2 py-0.5 font-mono text-base font-bold tracking-wider">
                 {job.plateNumber}
               </span>
-              <span className="text-[var(--text-3)]">#{job.id}</span>
+              <span className="text-[var(--text-3)]">{t('ja.detail.title', { id: job.id })}</span>
             </h1>
             <div className="mt-1.5">
               <JobStatusBadge status={job.status} />
