@@ -25,6 +25,7 @@ import { RiskPanel } from './RiskPanel';
 import { JobEvidenceGallery } from './JobEvidenceGallery';
 import { StartJobModal } from './StartJobModal';
 import { JobTopBar } from './JobTopBar';
+import { useJobLive } from './use-job-live';
 import { useAuth } from '../../features/auth/auth-context';
 import * as jobsApi from '../../api/jobs.api';
 import { getApiError } from '../../api/client';
@@ -60,6 +61,9 @@ export function JobDetailPage() {
     queryFn: () => jobsApi.fetchJobChecklist(jobId),
     enabled: Number.isInteger(jobId) && jobId > 0,
   });
+
+  // Keep the page current while others act on the job (no manual reload).
+  useJobLive(jobQuery.data, checklistQuery.data, actor);
 
   const invalidate = () => {
     queryClient.invalidateQueries({ queryKey: ['jobs'] });

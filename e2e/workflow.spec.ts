@@ -29,7 +29,7 @@ test.describe('full safety workflow', () => {
   // -------------------------------------------------------------------------
   // 1. HAPPY PATH
   // -------------------------------------------------------------------------
-  test('happy path: start → checklist → sign (digest-bound) → close → completion snapshot', async ({ browser }) => {
+  test('happy path: start → checklist → sign (closes the job) → completion snapshot', async ({ browser }) => {
     const plate = plateFor('HAPPY');
 
     // ---- USTA: start, checklist, signature ----
@@ -48,20 +48,18 @@ test.describe('full safety workflow', () => {
     // Signable summary shows the canonical digest; sign it via the real canvas.
     await expect(usta.getByText(/Yakuniy xulosa/i)).toBeVisible();
     await expect(usta.getByText(/raqamli izi \(digest\)/i)).toBeVisible();
+    // The customer's signature is the last act: the job closes with it.
     await signOnCanvas(usta);
-    // The stored signature is bound to the displayed summary digest.
-    await expect(usta.getByText(/Imzo yuqoridagi xulosa raqamli iziga bog'langan/i)).toBeVisible();
+    await expect(usta.getByText(/Ish yakunlangan/i)).toBeVisible();
     ustaClean();
     await ustaCtx.close();
 
-    // ---- MASTER: close the job (authorized role) ----
+    // ---- MASTER: sees the closed job (no separate close step) ----
     const masterCtx = await browser.newContext();
     const master = await masterCtx.newPage();
     const masterClean = guardPage(master);
     await loginAs(master, USERS.MASTER);
     await gotoJobByPlate(master, plate);
-    await master.getByRole('button', { name: /^ishni yakunlash$/i }).click();
-    await master.getByRole('button', { name: /ha, davom etilsin/i }).click();
 
     // Completed + immutable snapshot is viewable, digest-sealed.
     await expect(master.getByText(/Ish yakunlangan/i)).toBeVisible();
@@ -149,19 +147,16 @@ test.describe('full safety workflow', () => {
     await loginAs(usta2, USERS.USTA);
     await gotoJobByPlate(usta2, plate);
     await expect(usta2.getByText(/Yakuniy xulosa/i)).toBeVisible();
+    // With the blocker resolved the signature closes the job.
     await signOnCanvas(usta2);
-    await expect(usta2.getByText(/Imzo yuqoridagi xulosa raqamli iziga bog'langan/i)).toBeVisible();
+    await expect(usta2.getByText(/Ish yakunlangan/i)).toBeVisible();
     await ustaCtx2.close();
 
-    // ---- MASTER: close now succeeds ----
+    // ---- MASTER: sees it closed ----
     const masterCtx2 = await browser.newContext();
     const master2 = await masterCtx2.newPage();
     await loginAs(master2, USERS.MASTER);
     await gotoJobByPlate(master2, plate);
-    const closeBtn2 = master2.getByRole('button', { name: /^ishni yakunlash$/i });
-    await expect(closeBtn2).toBeEnabled();
-    await closeBtn2.click();
-    await master2.getByRole('button', { name: /ha, davom etilsin/i }).click();
     await expect(master2.getByText(/Ish yakunlangan/i)).toBeVisible();
     await masterCtx2.close();
   });
@@ -182,17 +177,9 @@ test.describe('full safety workflow', () => {
     const jobId = await gotoJobByPlate(usta, plate);
     await startJobWithGrantedGps(usta);
     await assignChecklistAndComplete(usta);
-    await signOnCanvas(usta);
+    await signOnCanvas(usta); // closes the job
+    await expect(usta.getByText(/Ish yakunlangan/i)).toBeVisible();
     await ustaCtx.close();
-
-    const masterCtx = await browser.newContext();
-    const master = await masterCtx.newPage();
-    await loginAs(master, USERS.MASTER);
-    await gotoJobByPlate(master, plate);
-    await master.getByRole('button', { name: /^ishni yakunlash$/i }).click();
-    await master.getByRole('button', { name: /ha, davom etilsin/i }).click();
-    await expect(master.getByText(/Ish yakunlangan/i)).toBeVisible();
-    await masterCtx.close();
 
     // ---- SIFAT reopens with a mandatory reason ----
     const sifatCtx = await browser.newContext();
@@ -219,16 +206,15 @@ test.describe('full safety workflow', () => {
     // The reopened cycle demands a new customer signature (the old one no longer
     // authorizes the corrected work); sign the new summary digest.
     await expect(usta2.getByText(/Yakuniy xulosa/i)).toBeVisible();
+    // The signature sends the corrected work straight to quality review.
     await signOnCanvas(usta2);
     await ustaCtx2.close();
 
-    // ---- MASTER: sends the corrected work to quality review ----
+    // ---- MASTER: sees it waiting for quality review ----
     const masterCtx2 = await browser.newContext();
     const master2 = await masterCtx2.newPage();
     await loginAs(master2, USERS.MASTER);
     await gotoJobByPlate(master2, plate);
-    await master2.getByRole('button', { name: /sifat nazoratiga yuborish/i }).click();
-    await master2.getByRole('button', { name: /ha, davom etilsin/i }).click();
     await expect(master2.getByText(/sifat nazorati tasdig'ini kutmoqda/i)).toBeVisible();
     await masterCtx2.close();
 

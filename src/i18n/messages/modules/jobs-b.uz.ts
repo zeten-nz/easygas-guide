@@ -252,6 +252,12 @@ export const jobsBUz = {
 
   // ---- Signature pad --------------------------------------------------------
   'jb.sign.savedToast': 'Mijoz imzosi saqlandi',
+  'jb.live.stopApproved': 'Master tasdiqladi — keyingi bosqich ochildi',
+  'jb.live.stopRejected': 'Master STOPni rad etdi — sababini bosqichda ko\'ring',
+  'jb.live.stopSubmitted': 'Usta STOP yubordi: «{step}» — tasdiqingiz kutilmoqda',
+  'jb.sign.closedToast': 'Imzo olindi — ish yakunlandi',
+  'jb.sign.toQualityToast': 'Imzo olindi — ish Sifat nazoratiga yuborildi',
+  'jb.completion.masterWillClose': 'Imzo olindi. Ishni Master yakunlaydi.',
   'jb.sign.retryDesc': 'Imzo saqlanmadi — qaytadan urinishingiz mumkin.',
   'jb.sign.title': "Mijoz tasdig'i va imzosi",
   'jb.sign.desc': "Mijoz yuqoridagi xulosa bilan tanishib, quyida imzo qo'yadi. Imzo saqlangach o'zgartirib bo'lmaydi.",

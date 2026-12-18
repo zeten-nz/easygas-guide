@@ -210,12 +210,21 @@ export async function fetchCompletion(jobId: number): Promise<CompletionInfo> {
  * summary (SIGNATURE_STALE / SUMMARY_STALE). The server recomputes the
  * authoritative digest; this value is never trusted, only compared.
  */
-export async function uploadSignature(jobId: number, blob: Blob, summaryDigest?: string): Promise<SignatureDetail> {
+export interface SignatureSaved {
+  signature: SignatureDetail;
+  /** Set when the signature also closed the job (it is the job's last act). */
+  closedAs: 'COMPLETED' | 'QUALITY_REVIEW' | null;
+}
+
+export async function uploadSignature(jobId: number, blob: Blob, summaryDigest?: string): Promise<SignatureSaved> {
   const form = new FormData();
   form.append('signature', blob, 'signature.png');
   if (summaryDigest) form.append('summaryDigest', summaryDigest);
+  // The signature is the last act of a job: the server closes it right away
+  // when every condition holds (and the saver performs the job).
+  form.append('closeAfter', 'true');
   const { data } = await api.post(`/jobs/${jobId}/signature`, form);
-  return data.signature;
+  return { signature: data.signature, closedAs: data.closedAs ?? null };
 }
 
 export function signatureUrl(jobId: number): string {
