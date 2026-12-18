@@ -254,12 +254,14 @@ export function JobDetailPage() {
             <InstallationCard job={job} />
           </div>
 
-          {/* §21 risk register */}
-          <div className="mt-6">
-            <RiskPanel job={job} />
-          </div>
         </>
       )}
+
+      {/* §21 risk register — stays on the working screen too: a technician
+          must be able to register a hazard the moment they see it. */}
+      <div className="mt-6">
+        <RiskPanel job={job} />
+      </div>
 
       {/* Checklist — one step per screen */}
       <div className={working && !infoOpen ? 'lg:mt-6' : 'mt-6'}>
